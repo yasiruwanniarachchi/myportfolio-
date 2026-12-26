@@ -1,4 +1,4 @@
-import { PROJECT_CATEGORIES, type ProjectRecord } from "@/src/data/portfolioData";
+import { PROJECT_CATEGORIES, type ProjectItem } from "@/src/types/cms";
 
 interface RawLegacyImage {
   url?: string;
@@ -27,6 +27,7 @@ interface RawProjectDoc {
   liveDemoUrl?: string;
   liveUrl?: string;
   videoUrl?: string;
+  order?: number;
   createdAt?: Date | string;
   updatedAt?: Date | string;
 }
@@ -80,14 +81,18 @@ export function normalizeImages(
     }
   }
 
-  if (extracted.length === 0 && typeof legacyImageUrl === "string" && legacyImageUrl.trim()) {
+  if (
+    extracted.length === 0 &&
+    typeof legacyImageUrl === "string" &&
+    legacyImageUrl.trim()
+  ) {
     extracted.push(legacyImageUrl.trim());
   }
 
   return Array.from(new Set(extracted));
 }
 
-export function normalizeProject(doc: RawProjectDoc): ProjectRecord {
+export function normalizeProject(doc: RawProjectDoc): ProjectItem {
   const images = normalizeImages(doc.images, doc.imageUrl);
   const shortDescription = (doc.shortDescription || doc.description || "").trim();
   const fullDescription = (
@@ -103,8 +108,12 @@ export function normalizeProject(doc: RawProjectDoc): ProjectRecord {
       ? doc.tags
       : [];
 
-  const createdAt = doc.createdAt ? new Date(doc.createdAt).toISOString() : undefined;
-  const updatedAt = doc.updatedAt ? new Date(doc.updatedAt).toISOString() : undefined;
+  const createdAt = doc.createdAt
+    ? new Date(doc.createdAt).toISOString()
+    : undefined;
+  const updatedAt = doc.updatedAt
+    ? new Date(doc.updatedAt).toISOString()
+    : undefined;
 
   return {
     _id: typeof doc._id === "string" ? doc._id : doc._id?.toString() || "",
@@ -123,6 +132,7 @@ export function normalizeProject(doc: RawProjectDoc): ProjectRecord {
     githubUrl: (doc.githubUrl || "").trim(),
     liveDemoUrl: (doc.liveDemoUrl || doc.liveUrl || "").trim(),
     videoUrl: (doc.videoUrl || "").trim(),
+    order: typeof doc.order === "number" ? doc.order : 0,
     createdAt,
     updatedAt,
   };

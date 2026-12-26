@@ -1,15 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import {
-  EXPERIENCE_DATA,
-  SKILL_DOMAINS,
-  EDUCATION_DATA,
-  AWARDS_DATA,
-  CERTIFICATIONS_DATA,
-  LEADERSHIP_DATA,
-} from "@/src/data/portfolioData";
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import type {
+  AwardItem,
+  CertificationItem,
+  EducationItem,
+  ExperienceItem,
+  LeadershipItem,
+  SkillCategoryItem,
+} from "@/src/types/cms";
 
 const GRAD = "linear-gradient(135deg, #3b82f6, #6366f1)";
 const GRAD_TEXT: React.CSSProperties = {
@@ -19,15 +19,99 @@ const GRAD_TEXT: React.CSSProperties = {
   backgroundClip: "text",
 };
 
-interface DynamicSkill {
-  _id: string;
-  name: string;
-  category: string;
+// Reusable image preview lightbox for Experience galleries, Awards, & Certificates
+function ImageLightbox({
+  url,
+  title,
+  onClose,
+}: {
+  url: string;
+  title: string;
+  onClose: () => void;
+}) {
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onClick={onClose}
+        style={{
+          position: "fixed",
+          inset: 0,
+          zIndex: 9999,
+          background: "rgba(3,7,18,0.88)",
+          backdropFilter: "blur(10px)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 20,
+        }}
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            maxWidth: 840,
+            maxHeight: "90vh",
+            background: "#0f172a",
+            border: "1px solid rgba(59,130,246,0.45)",
+            borderRadius: 18,
+            overflow: "hidden",
+            position: "relative",
+          }}
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            style={{
+              position: "absolute",
+              top: 12,
+              right: 12,
+              width: 34,
+              height: 34,
+              borderRadius: "50%",
+              background: "rgba(11,17,32,0.85)",
+              border: "1px solid rgba(255,255,255,0.2)",
+              color: "#fff",
+              cursor: "pointer",
+            }}
+          >
+            ✕
+          </button>
+          <img
+            src={url}
+            alt={title}
+            style={{ maxHeight: "82vh", width: "100%", objectFit: "contain" }}
+          />
+          <p
+            style={{
+              margin: 0,
+              padding: "10px 16px",
+              fontSize: 13,
+              fontWeight: 600,
+              color: "#cbd5e1",
+              textAlign: "center",
+            }}
+          >
+            {title}
+          </p>
+        </div>
+      </motion.div>
+    </AnimatePresence>
+  );
 }
 
 // ─── 6. Work Experience & Field Deployments (#experience) ────────────────────
 
-export function ExperienceSection() {
+export function ExperienceSection({
+  experiences,
+}: {
+  experiences: ExperienceItem[];
+}) {
+  const [preview, setPreview] = useState<{ url: string; title: string } | null>(
+    null
+  );
+
   return (
     <section
       id="experience"
@@ -81,9 +165,7 @@ export function ExperienceSection() {
           </p>
         </motion.div>
 
-        {/* Vertical Timeline */}
         <div style={{ position: "relative", paddingLeft: 28 }}>
-          {/* Vertical glowing line */}
           <div
             style={{
               position: "absolute",
@@ -96,173 +178,217 @@ export function ExperienceSection() {
             }}
           />
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
-            {EXPERIENCE_DATA.map((item, idx) => (
-              <motion.div
-                key={item.id}
-                initial={{ opacity: 0, x: -16 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: idx * 0.1 }}
-                style={{ position: "relative" }}
-              >
-                {/* Timeline Dot */}
-                <span
-                  style={{
-                    position: "absolute",
-                    left: -27,
-                    top: 26,
-                    width: 16,
-                    height: 16,
-                    borderRadius: "50%",
-                    background: GRAD,
-                    border: "3px solid #080d1a",
-                    boxShadow: "0 0 14px rgba(59, 130, 246, 0.8)",
-                  }}
-                />
-
-                <div
-                  style={{
-                    background:
-                      "linear-gradient(145deg, rgba(17, 24, 39, 0.95) 0%, rgba(15, 23, 42, 0.9) 100%)",
-                    border: "1px solid rgba(59, 130, 246, 0.3)",
-                    borderRadius: 22,
-                    padding: "clamp(22px, 3vw, 30px)",
-                    boxShadow: "0 10px 30px rgba(0,0,0,0.3)",
-                  }}
+          <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
+            {experiences.map((item, idx) => {
+              const isField = item.type === "Field Deployment";
+              return (
+                <motion.div
+                  key={item._id}
+                  initial={{ opacity: 0, x: -16 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.45, delay: idx * 0.08 }}
+                  style={{ position: "relative" }}
                 >
+                  <span
+                    style={{
+                      position: "absolute",
+                      left: -27,
+                      top: 26,
+                      width: 16,
+                      height: 16,
+                      borderRadius: "50%",
+                      background: isField
+                        ? "linear-gradient(135deg, #06b6d4, #3b82f6)"
+                        : GRAD,
+                      border: "3px solid #080d1a",
+                      boxShadow: "0 0 14px rgba(59, 130, 246, 0.8)",
+                    }}
+                  />
+
                   <div
                     style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      alignItems: "flex-start",
-                      justifyContent: "space-between",
-                      gap: 12,
-                      marginBottom: 14,
+                      background:
+                        "linear-gradient(145deg, rgba(17, 24, 39, 0.95) 0%, rgba(15, 23, 42, 0.9) 100%)",
+                      border: "1px solid rgba(59, 130, 246, 0.3)",
+                      borderRadius: 22,
+                      padding: "clamp(20px, 3vw, 28px)",
+                      boxShadow: "0 10px 30px rgba(0,0,0,0.3)",
                     }}
                   >
-                    <div>
-                      <h3
-                        style={{
-                          margin: "0 0 4px",
-                          fontSize: 20,
-                          fontWeight: 800,
-                          color: "#ffffff",
-                        }}
-                      >
-                        {item.title}
-                      </h3>
-                      <p
-                        style={{
-                          margin: 0,
-                          fontSize: 14,
-                          fontWeight: 600,
-                          color: "#60a5fa",
-                        }}
-                      >
-                        {item.organization} ·{" "}
-                        <span style={{ color: "#94a3b8", fontWeight: 500 }}>
-                          {item.location}
-                        </span>
-                      </p>
-                    </div>
-
-                    <span
+                    <div
                       style={{
-                        background: "rgba(59, 130, 246, 0.14)",
-                        border: "1px solid rgba(59, 130, 246, 0.35)",
-                        color: "#93c5fd",
-                        borderRadius: 999,
-                        padding: "5px 14px",
-                        fontSize: 12,
-                        fontWeight: 700,
-                        whiteSpace: "nowrap",
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "flex-start",
+                        justifyContent: "space-between",
+                        gap: 12,
+                        marginBottom: 14,
                       }}
                     >
-                      {item.period}
-                    </span>
-                  </div>
+                      <div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
+                          <span
+                            style={{
+                              fontSize: 10.5,
+                              fontWeight: 800,
+                              textTransform: "uppercase",
+                              letterSpacing: "0.08em",
+                              padding: "3px 9px",
+                              borderRadius: 999,
+                              background: isField
+                                ? "rgba(6, 182, 212, 0.14)"
+                                : "rgba(59, 130, 246, 0.16)",
+                              border: isField
+                                ? "1px solid rgba(6, 182, 212, 0.4)"
+                                : "1px solid rgba(59, 130, 246, 0.4)",
+                              color: isField ? "#67e8f9" : "#93c5fd",
+                            }}
+                          >
+                            {item.type}
+                          </span>
+                        </div>
+                        <h3
+                          style={{
+                            margin: "0 0 4px",
+                            fontSize: 20,
+                            fontWeight: 800,
+                            color: "#ffffff",
+                          }}
+                        >
+                          {item.title}
+                        </h3>
+                        <p
+                          style={{
+                            margin: 0,
+                            fontSize: 14,
+                            fontWeight: 600,
+                            color: "#60a5fa",
+                          }}
+                        >
+                          {item.organization}
+                          {item.location ? (
+                            <span style={{ color: "#94a3b8", fontWeight: 500 }}>
+                              {" "}
+                              · {item.location}
+                            </span>
+                          ) : null}
+                        </p>
+                      </div>
 
-                  <ul
-                    style={{
-                      margin: "0 0 18px",
-                      paddingLeft: 18,
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 10,
-                      color: "#cbd5e1",
-                      fontSize: 14.5,
-                      lineHeight: 1.75,
-                    }}
-                  >
-                    {item.highlights.map((point) => (
-                      <li key={point}>{point}</li>
-                    ))}
-                  </ul>
+                      {item.period && (
+                        <span
+                          style={{
+                            background: "rgba(59, 130, 246, 0.14)",
+                            border: "1px solid rgba(59, 130, 246, 0.35)",
+                            color: "#93c5fd",
+                            borderRadius: 999,
+                            padding: "5px 14px",
+                            fontSize: 12,
+                            fontWeight: 700,
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {item.period}
+                        </span>
+                      )}
+                    </div>
 
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    {item.tags.map((tag) => (
-                      <span
-                        key={tag}
+                    {item.highlights && item.highlights.length > 0 && (
+                      <ul
                         style={{
-                          background: "rgba(11, 17, 32, 0.85)",
-                          border: "1px solid rgba(30, 58, 95, 0.8)",
-                          borderRadius: 8,
-                          padding: "4px 10px",
-                          fontSize: 12,
-                          fontWeight: 600,
-                          color: "#94a3b8",
+                          margin: "0 0 16px",
+                          paddingLeft: 18,
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 9,
+                          color: "#cbd5e1",
+                          fontSize: 14.5,
+                          lineHeight: 1.75,
                         }}
                       >
-                        {tag}
-                      </span>
-                    ))}
+                        {item.highlights.map((point) => (
+                          <li key={point}>{point}</li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {item.images && item.images.length > 0 && (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
+                        {item.images.map((url, i) => (
+                          <button
+                            key={url + i}
+                            type="button"
+                            onClick={() =>
+                              setPreview({ url, title: `${item.title} — Photo ${i + 1}` })
+                            }
+                            style={{
+                              width: 84,
+                              height: 60,
+                              borderRadius: 10,
+                              overflow: "hidden",
+                              border: "1px solid rgba(59,130,246,0.4)",
+                              padding: 0,
+                              cursor: "pointer",
+                              background: "#0b1120",
+                            }}
+                          >
+                            <img
+                              src={url}
+                              alt={`${item.title} ${i + 1}`}
+                              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {item.techStack && item.techStack.length > 0 && (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                        {item.techStack.map((tag) => (
+                          <span
+                            key={tag}
+                            style={{
+                              background: "rgba(11, 17, 32, 0.85)",
+                              border: "1px solid rgba(30, 58, 95, 0.8)",
+                              borderRadius: 8,
+                              padding: "4px 10px",
+                              fontSize: 12,
+                              fontWeight: 600,
+                              color: "#94a3b8",
+                            }}
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </div>
-              </motion.div>
-            ))}
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </div>
+
+      {preview && (
+        <ImageLightbox
+          url={preview.url}
+          title={preview.title}
+          onClose={() => setPreview(null)}
+        />
+      )}
     </section>
   );
 }
 
 // ─── 7. Multidisciplinary Skills & Mastery (#skills) ─────────────────────────
 
-export function SkillsSection() {
-  const [dynamicSkills, setDynamicSkills] = useState<DynamicSkill[]>([]);
-
-  useEffect(() => {
-    async function loadSkills() {
-      try {
-        const res = await fetch("/api/skills");
-        const json = await res.json();
-        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
-          setDynamicSkills(json.data);
-        }
-      } catch {
-        // Fallback to static 6 core domains
-      }
-    }
-    loadSkills();
-  }, []);
-
-  const displayDomains = SKILL_DOMAINS.map((domain) => {
-    const customForCategory = dynamicSkills
-      .filter(
-        (s) =>
-          s.category?.trim().toLowerCase() ===
-          domain.category.trim().toLowerCase()
-      )
-      .map((s) => s.name);
-
-    return {
-      ...domain,
-      skills: Array.from(new Set([...domain.skills, ...customForCategory])),
-    };
-  });
-
+export function SkillsSection({
+  skillCategories,
+}: {
+  skillCategories: SkillCategoryItem[];
+}) {
   return (
     <section
       id="skills"
@@ -318,7 +444,6 @@ export function SkillsSection() {
           </p>
         </motion.div>
 
-        {/* 6-Card Dark Grid Design */}
         <div
           style={{
             display: "grid",
@@ -326,84 +451,91 @@ export function SkillsSection() {
             gap: 26,
           }}
         >
-          {displayDomains.map((domain, index) => (
-            <motion.div
-              key={domain.category}
-              initial={{ opacity: 0, y: 22 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.45, delay: index * 0.06 }}
-              whileHover={{ y: -6 }}
-              style={{
-                background:
-                  "linear-gradient(145deg, rgba(17, 24, 39, 0.92) 0%, rgba(15, 23, 42, 0.86) 100%)",
-                border: "1px solid " + domain.border,
-                borderRadius: 22,
-                padding: "28px 26px",
-                boxShadow: `0 10px 30px rgba(0, 0, 0, 0.3), 0 0 24px ${domain.glow}`,
-                display: "flex",
-                flexDirection: "column",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
-                <div
-                  style={{
-                    width: 46,
-                    height: 46,
-                    borderRadius: 14,
-                    background: domain.glow,
-                    border: "1px solid " + domain.border,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 22,
-                    flexShrink: 0,
-                  }}
-                >
-                  {domain.icon}
-                </div>
-                <div>
-                  <h3 style={{ margin: "0 0 3px", fontSize: 19, fontWeight: 800, color: "#ffffff" }}>
-                    {domain.category}
-                  </h3>
-                  <span
+          {skillCategories.map((domain, index) => {
+            const accent = domain.accentColor || "#3b82f6";
+            const glow = `${accent}24`;
+            const border = `${accent}59`;
+            return (
+              <motion.div
+                key={domain._id}
+                initial={{ opacity: 0, y: 22 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.45, delay: index * 0.06 }}
+                whileHover={{ y: -6 }}
+                style={{
+                  background:
+                    "linear-gradient(145deg, rgba(17, 24, 39, 0.92) 0%, rgba(15, 23, 42, 0.86) 100%)",
+                  border: `1px solid ${border}`,
+                  borderRadius: 22,
+                  padding: "28px 26px",
+                  boxShadow: `0 10px 30px rgba(0, 0, 0, 0.3), 0 0 24px ${glow}`,
+                  display: "flex",
+                  flexDirection: "column",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
+                  <div
                     style={{
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: domain.color,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.09em",
+                      width: 46,
+                      height: 46,
+                      borderRadius: 14,
+                      background: glow,
+                      border: `1px solid ${border}`,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: 22,
+                      flexShrink: 0,
                     }}
                   >
-                    Core Discipline
-                  </span>
+                    {domain.icon || "⚡"}
+                  </div>
+                  <div>
+                    <h3 style={{ margin: "0 0 3px", fontSize: 19, fontWeight: 800, color: "#ffffff" }}>
+                      {domain.title}
+                    </h3>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 700,
+                        color: accent,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.09em",
+                      }}
+                    >
+                      Core Discipline
+                    </span>
+                  </div>
                 </div>
-              </div>
 
-              <p style={{ margin: "0 0 20px", fontSize: 14, color: "#94a3b8", lineHeight: 1.6 }}>
-                {domain.summary}
-              </p>
+                {domain.subtitle && (
+                  <p style={{ margin: "0 0 20px", fontSize: 14, color: "#94a3b8", lineHeight: 1.6 }}>
+                    {domain.subtitle}
+                  </p>
+                )}
 
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: "auto" }}>
-                {domain.skills.map((skill) => (
-                  <span
-                    key={skill}
-                    style={{
-                      background: "rgba(11, 17, 32, 0.82)",
-                      border: "1px solid rgba(255, 255, 255, 0.08)",
-                      borderRadius: 10,
-                      padding: "6px 11px",
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: "#cbd5e1",
-                    }}
-                  >
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            </motion.div>
-          ))}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: "auto" }}>
+                  {(domain.skills || []).map((skill) => (
+                    <span
+                      key={skill}
+                      style={{
+                        background: "rgba(11, 17, 32, 0.82)",
+                        border: "1px solid rgba(255, 255, 255, 0.08)",
+                        borderRadius: 10,
+                        padding: "6px 11px",
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: "#cbd5e1",
+                      }}
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -412,7 +544,11 @@ export function SkillsSection() {
 
 // ─── 8. Education Section (#education) ───────────────────────────────────────
 
-export function EducationSection() {
+export function EducationSection({
+  education,
+}: {
+  education: EducationItem[];
+}) {
   return (
     <section
       id="education"
@@ -454,139 +590,150 @@ export function EducationSection() {
           </h2>
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.55 }}
-          style={{
-            background:
-              "linear-gradient(145deg, rgba(17, 24, 39, 0.96) 0%, rgba(15, 23, 42, 0.9) 100%)",
-            border: "1px solid rgba(59, 130, 246, 0.35)",
-            borderRadius: 24,
-            padding: "clamp(24px, 4vw, 38px)",
-            boxShadow:
-              "0 14px 40px rgba(0, 0, 0, 0.35), 0 0 36px rgba(59, 130, 246, 0.08)",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "flex-start",
-              justifyContent: "space-between",
-              gap: 16,
-              marginBottom: 20,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "flex-start", gap: 16 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+          {education.map((edu) => (
+            <motion.div
+              key={edu._id}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5 }}
+              style={{
+                background:
+                  "linear-gradient(145deg, rgba(17, 24, 39, 0.96) 0%, rgba(15, 23, 42, 0.9) 100%)",
+                border: "1px solid rgba(59, 130, 246, 0.35)",
+                borderRadius: 24,
+                padding: "clamp(24px, 4vw, 38px)",
+                boxShadow:
+                  "0 14px 40px rgba(0, 0, 0, 0.35), 0 0 36px rgba(59, 130, 246, 0.08)",
+              }}
+            >
               <div
                 style={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: 15,
-                  background: GRAD,
                   display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 24,
-                  flexShrink: 0,
-                  boxShadow: "0 8px 24px rgba(59, 130, 246, 0.35)",
+                  flexWrap: "wrap",
+                  alignItems: "flex-start",
+                  justifyContent: "space-between",
+                  gap: 16,
+                  marginBottom: 20,
                 }}
               >
-                🎓
+                <div style={{ display: "flex", alignItems: "flex-start", gap: 16 }}>
+                  <div
+                    style={{
+                      width: 52,
+                      height: 52,
+                      borderRadius: 15,
+                      background: GRAD,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: 24,
+                      flexShrink: 0,
+                      boxShadow: "0 8px 24px rgba(59, 130, 246, 0.35)",
+                    }}
+                  >
+                    🎓
+                  </div>
+                  <div>
+                    <h3
+                      style={{
+                        margin: "0 0 6px",
+                        fontSize: "clamp(20px, 2.8vw, 24px)",
+                        fontWeight: 800,
+                        color: "#ffffff",
+                      }}
+                    >
+                      {edu.degree}
+                    </h3>
+                    <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "#60a5fa" }}>
+                      {edu.institution}
+                    </p>
+                  </div>
+                </div>
+
+                {edu.status && (
+                  <span
+                    style={{
+                      background: "rgba(59, 130, 246, 0.14)",
+                      border: "1px solid rgba(59, 130, 246, 0.38)",
+                      color: "#93c5fd",
+                      borderRadius: 999,
+                      padding: "6px 15px",
+                      fontSize: 12,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {edu.status}
+                  </span>
+                )}
               </div>
-              <div>
-                <h3
+
+              {edu.researchFocus && (
+                <div
                   style={{
-                    margin: "0 0 6px",
-                    fontSize: "clamp(20px, 2.8vw, 24px)",
-                    fontWeight: 800,
-                    color: "#ffffff",
+                    background: "rgba(11, 17, 32, 0.72)",
+                    borderLeft: "3px solid #3b82f6",
+                    borderRadius: "0 14px 14px 0",
+                    padding: "14px 18px",
+                    marginBottom: 24,
                   }}
                 >
-                  {EDUCATION_DATA.degree}
-                </h3>
-                <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "#60a5fa" }}>
-                  {EDUCATION_DATA.institution}
-                </p>
-              </div>
-            </div>
+                  <p
+                    style={{
+                      margin: "0 0 4px",
+                      fontSize: 11,
+                      fontWeight: 800,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.08em",
+                      color: "#60a5fa",
+                    }}
+                  >
+                    Research Focus &amp; Academic Projects
+                  </p>
+                  <p style={{ margin: 0, fontSize: 14.5, color: "#cbd5e1", lineHeight: 1.7 }}>
+                    {edu.researchFocus}
+                  </p>
+                </div>
+              )}
 
-            <span
-              style={{
-                background: "rgba(59, 130, 246, 0.14)",
-                border: "1px solid rgba(59, 130, 246, 0.38)",
-                color: "#93c5fd",
-                borderRadius: 999,
-                padding: "6px 15px",
-                fontSize: 12,
-                fontWeight: 700,
-              }}
-            >
-              {EDUCATION_DATA.expectedGraduation}
-            </span>
-          </div>
-
-          <div
-            style={{
-              background: "rgba(11, 17, 32, 0.72)",
-              borderLeft: "3px solid #3b82f6",
-              borderRadius: "0 14px 14px 0",
-              padding: "14px 18px",
-              marginBottom: 24,
-            }}
-          >
-            <p
-              style={{
-                margin: "0 0 4px",
-                fontSize: 11,
-                fontWeight: 800,
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                color: "#60a5fa",
-              }}
-            >
-              Research Focus &amp; Academic Projects
-            </p>
-            <p style={{ margin: 0, fontSize: 14.5, color: "#cbd5e1", lineHeight: 1.7 }}>
-              {EDUCATION_DATA.researchFocus}
-            </p>
-          </div>
-
-          <div>
-            <p
-              style={{
-                margin: "0 0 12px",
-                fontSize: 12,
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                color: "#94a3b8",
-              }}
-            >
-              Relevant Coursework
-            </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 9 }}>
-              {EDUCATION_DATA.coursework.map((course) => (
-                <span
-                  key={course}
-                  style={{
-                    background: "rgba(11, 17, 32, 0.85)",
-                    border: "1px solid rgba(30, 58, 95, 0.8)",
-                    borderRadius: 10,
-                    padding: "7px 13px",
-                    fontSize: 12.5,
-                    fontWeight: 600,
-                    color: "#cbd5e1",
-                  }}
-                >
-                  {course}
-                </span>
-              ))}
-            </div>
-          </div>
-        </motion.div>
+              {edu.coursework && edu.coursework.length > 0 && (
+                <div>
+                  <p
+                    style={{
+                      margin: "0 0 12px",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.08em",
+                      color: "#94a3b8",
+                    }}
+                  >
+                    Relevant Coursework
+                  </p>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 9 }}>
+                    {edu.coursework.map((course) => (
+                      <span
+                        key={course}
+                        style={{
+                          background: "rgba(11, 17, 32, 0.85)",
+                          border: "1px solid rgba(30, 58, 95, 0.8)",
+                          borderRadius: 10,
+                          padding: "7px 13px",
+                          fontSize: 12.5,
+                          fontWeight: 600,
+                          color: "#cbd5e1",
+                        }}
+                      >
+                        {course}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -594,7 +741,17 @@ export function EducationSection() {
 
 // ─── 9. Awards, Certifications & Training Programmes (#awards) ───────────────
 
-export function AwardsAndCertificationsSection() {
+export function AwardsAndCertificationsSection({
+  awards,
+  certifications,
+}: {
+  awards: AwardItem[];
+  certifications: CertificationItem[];
+}) {
+  const [preview, setPreview] = useState<{ url: string; title: string } | null>(
+    null
+  );
+
   return (
     <section
       id="awards"
@@ -636,7 +793,6 @@ export function AwardsAndCertificationsSection() {
           </h2>
         </motion.div>
 
-        {/* Two-Column Layout */}
         <div
           style={{
             display: "grid",
@@ -645,7 +801,7 @@ export function AwardsAndCertificationsSection() {
             alignItems: "start",
           }}
         >
-          {/* Left Column: Honors & Awards (3 Cards) */}
+          {/* Left: Honors & Awards */}
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
               <span style={{ fontSize: 22 }}>🏆</span>
@@ -655,9 +811,9 @@ export function AwardsAndCertificationsSection() {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              {AWARDS_DATA.map((award, idx) => (
+              {awards.map((award, idx) => (
                 <motion.div
-                  key={award.id}
+                  key={award._id}
                   initial={{ opacity: 0, y: 18 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
@@ -685,7 +841,7 @@ export function AwardsAndCertificationsSection() {
                     <span
                       style={{
                         background: "rgba(59, 130, 246, 0.16)",
-                        border: `1px solid ${award.badgeColor}`,
+                        border: "1px solid rgba(59, 130, 246, 0.55)",
                         color: "#93c5fd",
                         borderRadius: 999,
                         padding: "4px 12px",
@@ -703,20 +859,43 @@ export function AwardsAndCertificationsSection() {
                   </div>
 
                   <h4 style={{ margin: "0 0 4px", fontSize: 17, fontWeight: 800, color: "#ffffff" }}>
-                    {award.title}
+                    {award.event ? `${award.event} — ${award.title}` : award.title}
                   </h4>
-                  <p style={{ margin: "0 0 10px", fontSize: 13, fontWeight: 600, color: "#60a5fa" }}>
-                    {award.event}
-                  </p>
-                  <p style={{ margin: 0, fontSize: 13.5, color: "#94a3b8", lineHeight: 1.65 }}>
-                    {award.description}
-                  </p>
+                  {award.organization && (
+                    <p style={{ margin: "0 0 10px", fontSize: 13, fontWeight: 600, color: "#60a5fa" }}>
+                      {award.organization}
+                    </p>
+                  )}
+                  {award.description && (
+                    <p style={{ margin: 0, fontSize: 13.5, color: "#94a3b8", lineHeight: 1.65 }}>
+                      {award.description}
+                    </p>
+                  )}
+                  {award.image && (
+                    <button
+                      type="button"
+                      onClick={() => setPreview({ url: award.image, title: award.title })}
+                      style={{
+                        marginTop: 12,
+                        background: "rgba(59,130,246,0.12)",
+                        border: "1px solid rgba(59,130,246,0.35)",
+                        color: "#93c5fd",
+                        borderRadius: 8,
+                        padding: "5px 11px",
+                        fontSize: 12,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      🖼️ View Award Photo
+                    </button>
+                  )}
                 </motion.div>
               ))}
             </div>
           </div>
 
-          {/* Right Column: Certifications & Training Programmes */}
+          {/* Right: Certifications & Training */}
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
               <span style={{ fontSize: 22 }}>📜</span>
@@ -725,109 +904,148 @@ export function AwardsAndCertificationsSection() {
               </h3>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              {CERTIFICATIONS_DATA.map((cert, idx) => (
-                <motion.div
-                  key={cert.id}
-                  initial={{ opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.45, delay: idx * 0.08 }}
-                  whileHover={{ y: -3 }}
-                  style={{
-                    background:
-                      "linear-gradient(145deg, rgba(17, 24, 39, 0.92) 0%, rgba(15, 23, 42, 0.88) 100%)",
-                    border: "1px solid rgba(30, 58, 95, 0.7)",
-                    borderRadius: 20,
-                    padding: "22px 24px",
-                    boxShadow: "0 8px 24px rgba(0, 0, 0, 0.25)",
-                  }}
-                >
-                  <div
+            {certifications.length === 0 ? (
+              <div
+                style={{
+                  background: "rgba(17,24,39,0.55)",
+                  border: "1px solid rgba(30,58,95,0.6)",
+                  borderRadius: 20,
+                  padding: "32px 24px",
+                  color: "#94a3b8",
+                  fontSize: 14,
+                  textAlign: "center",
+                }}
+              >
+                Training programmes and certifications are being updated.
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                {certifications.map((cert, idx) => (
+                  <motion.div
+                    key={cert._id}
+                    initial={{ opacity: 0, y: 18 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.45, delay: idx * 0.08 }}
+                    whileHover={{ y: -3 }}
                     style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 10,
-                      marginBottom: 8,
-                      flexWrap: "wrap",
+                      background:
+                        "linear-gradient(145deg, rgba(17, 24, 39, 0.92) 0%, rgba(15, 23, 42, 0.88) 100%)",
+                      border: "1px solid rgba(30, 58, 95, 0.7)",
+                      borderRadius: 20,
+                      padding: "22px 24px",
+                      boxShadow: "0 8px 24px rgba(0, 0, 0, 0.25)",
                     }}
                   >
-                    <span
+                    <div
                       style={{
-                        background: "rgba(99, 102, 241, 0.14)",
-                        border: "1px solid rgba(99, 102, 241, 0.35)",
-                        color: "#c7d2fe",
-                        borderRadius: 999,
-                        padding: "3px 11px",
-                        fontSize: 11,
-                        fontWeight: 700,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 10,
+                        marginBottom: 8,
+                        flexWrap: "wrap",
                       }}
                     >
-                      {cert.category}
-                    </span>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: "#64748b" }}>
-                      {cert.date}
-                    </span>
-                  </div>
-
-                  <h4 style={{ margin: "0 0 4px", fontSize: 16.5, fontWeight: 800, color: "#ffffff" }}>
-                    {cert.title}
-                  </h4>
-                  <p style={{ margin: 0, fontSize: 13.5, color: "#94a3b8" }}>
-                    {cert.issuer}
-                  </p>
-
-                  <div
-                    style={{
-                      marginTop: 14,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 10,
-                    }}
-                  >
-                    {cert.status && (
                       <span
                         style={{
+                          background: "rgba(99, 102, 241, 0.14)",
+                          border: "1px solid rgba(99, 102, 241, 0.35)",
+                          color: "#c7d2fe",
+                          borderRadius: 999,
+                          padding: "3px 11px",
                           fontSize: 11,
                           fontWeight: 700,
-                          color: cert.status === "Completed" ? "#34d399" : "#fbbf24",
                         }}
                       >
-                        ● {cert.status}
+                        Verified Training
                       </span>
-                    )}
+                      {cert.date && (
+                        <span style={{ fontSize: 12, fontWeight: 600, color: "#64748b" }}>
+                          {cert.date}
+                        </span>
+                      )}
+                    </div>
 
-                    {cert.credentialUrl ? (
-                      <a
-                        href={cert.credentialUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 700,
-                          color: "#60a5fa",
-                          textDecoration: "none",
-                        }}
-                      >
-                        Verify Credential ↗
-                      </a>
-                    ) : null}
-                  </div>
-                </motion.div>
-              ))}
-            </div>
+                    <h4 style={{ margin: "0 0 4px", fontSize: 16.5, fontWeight: 800, color: "#ffffff" }}>
+                      {cert.title}
+                    </h4>
+                    <p style={{ margin: 0, fontSize: 13.5, color: "#94a3b8" }}>
+                      {cert.issuer}
+                    </p>
+
+                    {(cert.credentialUrl || cert.image) && (
+                      <div style={{ marginTop: 14, display: "flex", flexWrap: "wrap", gap: 10 }}>
+                        {cert.credentialUrl && (
+                          <a
+                            href={cert.credentialUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              fontSize: 12,
+                              fontWeight: 700,
+                              color: "#60a5fa",
+                              textDecoration: "none",
+                              background: "rgba(59,130,246,0.12)",
+                              border: "1px solid rgba(59,130,246,0.35)",
+                              padding: "5px 11px",
+                              borderRadius: 8,
+                            }}
+                          >
+                            Verify Credential ↗
+                          </a>
+                        )}
+                        {cert.image && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreview({ url: cert.image, title: cert.title })
+                            }
+                            style={{
+                              fontSize: 12,
+                              fontWeight: 600,
+                              color: "#cbd5e1",
+                              background: "rgba(255,255,255,0.06)",
+                              border: "1px solid rgba(148,163,184,0.3)",
+                              padding: "5px 11px",
+                              borderRadius: 8,
+                              cursor: "pointer",
+                            }}
+                          >
+                            🖼️ Preview Certificate
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </motion.div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      {preview && (
+        <ImageLightbox
+          url={preview.url}
+          title={preview.title}
+          onClose={() => setPreview(null)}
+        />
+      )}
     </section>
   );
 }
 
 // ─── 10. Leadership & Society Positions (#leadership) ────────────────────────
 
-export function LeadershipSection() {
+export function LeadershipSection({
+  leadership,
+}: {
+  leadership: LeadershipItem[];
+}) {
+  const icons = ["📰", "⚛️", "🧩", "🤝", "⚡"];
+  const accents = ["#3b82f6", "#6366f1", "#38bdf8", "#10b981"];
+
   return (
     <section
       id="leadership"
@@ -876,60 +1094,63 @@ export function LeadershipSection() {
             gap: 24,
           }}
         >
-          {LEADERSHIP_DATA.map((item, idx) => (
-            <motion.div
-              key={item.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.45, delay: idx * 0.08 }}
-              whileHover={{ y: -5 }}
-              style={{
-                background: "#111827",
-                border: "1px solid rgba(30, 58, 95, 0.7)",
-                borderRadius: 20,
-                padding: "26px 24px",
-                boxShadow: "0 8px 24px rgba(0, 0, 0, 0.28)",
-                display: "flex",
-                flexDirection: "column",
-              }}
-            >
-              <div
+          {leadership.map((item, idx) => {
+            const accent = accents[idx % accents.length];
+            return (
+              <motion.div
+                key={item._id}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.45, delay: idx * 0.08 }}
+                whileHover={{ y: -5 }}
                 style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 13,
-                  background: "rgba(59, 130, 246, 0.14)",
-                  border: `1px solid ${item.accent}`,
+                  background: "#111827",
+                  border: "1px solid rgba(30, 58, 95, 0.7)",
+                  borderRadius: 20,
+                  padding: "26px 24px",
+                  boxShadow: "0 8px 24px rgba(0, 0, 0, 0.28)",
                   display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 20,
-                  marginBottom: 16,
+                  flexDirection: "column",
                 }}
               >
-                {item.icon}
-              </div>
+                <div
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 13,
+                    background: "rgba(59, 130, 246, 0.14)",
+                    border: `1px solid ${accent}`,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: 20,
+                    marginBottom: 16,
+                  }}
+                >
+                  {icons[idx % icons.length]}
+                </div>
 
-              <h3 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 800, color: "#ffffff" }}>
-                {item.role}
-              </h3>
-              <p
-                style={{
-                  margin: "0 0 12px",
-                  fontSize: 13,
-                  fontWeight: 600,
-                  color: "#60a5fa",
-                  lineHeight: 1.5,
-                }}
-              >
-                {item.organization}
-              </p>
-              <p style={{ margin: 0, fontSize: 14, color: "#94a3b8", lineHeight: 1.65 }}>
-                {item.summary}
-              </p>
-            </motion.div>
-          ))}
+                <h3 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 800, color: "#ffffff" }}>
+                  {item.role}
+                </h3>
+                <p
+                  style={{
+                    margin: "0 0 12px",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: "#60a5fa",
+                    lineHeight: 1.5,
+                  }}
+                >
+                  {item.organization}
+                </p>
+                <p style={{ margin: 0, fontSize: 14, color: "#94a3b8", lineHeight: 1.65 }}>
+                  {item.description}
+                </p>
+              </motion.div>
+            );
+          })}
         </div>
       </div>
     </section>

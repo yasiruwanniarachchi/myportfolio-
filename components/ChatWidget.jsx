@@ -2,7 +2,6 @@
 
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { CONTACT_DATA } from "@/src/data/portfolioData";
 
 const INITIAL_MESSAGES = [
   {
@@ -36,7 +35,10 @@ const QUICK_PROMPTS = [
   },
 ];
 
-export default function ChatWidget() {
+export default function ChatWidget({
+  primaryEmail = "contact@yasiruwanniarachchii.com",
+  whatsappUrl = "https://wa.me/94770181369",
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState(INITIAL_MESSAGES);
   const [inputValue, setInputValue] = useState("");
@@ -73,7 +75,7 @@ export default function ChatWidget() {
 
     // Simulate smart engineering assistant reply
     setTimeout(() => {
-      let botResponse = `Thanks for your message! For direct project inquiries or roles, feel free to reach out via WhatsApp or email at ${CONTACT_DATA.primaryEmail}.`;
+      let botResponse = `Thanks for your message! For direct project inquiries or roles, feel free to reach out via WhatsApp or email at ${primaryEmail}.`;
 
       const lower = text.toLowerCase();
       if (lower.includes("pcb") || lower.includes("circuit") || lower.includes("hardware")) {
@@ -81,10 +83,10 @@ export default function ChatWidget() {
       } else if (lower.includes("iot") || lower.includes("sensor") || lower.includes("esp32")) {
         botResponse = "For IoT builds, Yasiru engineers full ESP32/STM32 hardware nodes, FreeRTOS firmware, telemetry bridges, and cloud/mobile dashboards. You can also chat on WhatsApp for fast turnarounds!";
       } else if (lower.includes("whatsapp") || lower.includes("call") || lower.includes("phone")) {
-        window.open(CONTACT_DATA.whatsappUrl, "_blank");
+        window.open(whatsappUrl, "_blank");
         botResponse = "Opening WhatsApp to chat with Yasiru directly! 🚀";
       } else if (lower.includes("quote") || lower.includes("price") || lower.includes("cost") || lower.includes("hire")) {
-        botResponse = `For engineering roles or custom hardware/software inquiries, send your details to ${CONTACT_DATA.primaryEmail} or reach out via LinkedIn / WhatsApp!`;
+        botResponse = `For engineering roles or custom hardware/software inquiries, send your details to ${primaryEmail} or reach out via LinkedIn / WhatsApp!`;
       }
 
       setMessages((prev) => [
@@ -102,7 +104,7 @@ export default function ChatWidget() {
 
   const handlePromptClick = (prompt) => {
     if (prompt.action === "whatsapp") {
-      window.open(CONTACT_DATA.whatsappUrl, "_blank");
+      window.open(whatsappUrl, "_blank");
       return;
     }
 

@@ -5,8 +5,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import {
   PROJECT_CATEGORIES,
-  type ProjectRecord,
-} from "@/src/data/portfolioData";
+  type ProjectItem,
+} from "@/src/types/cms";
 
 const GRAD = "linear-gradient(135deg, #3b82f6, #6366f1)";
 const GRAD_TEXT: React.CSSProperties = {
@@ -28,7 +28,7 @@ function ProjectCaseStudyModal({
   project,
   onClose,
 }: {
-  project: ProjectRecord;
+  project: ProjectItem;
   onClose: () => void;
 }) {
   const images =
@@ -646,8 +646,8 @@ function ProjectCard({
   project,
   onSelect,
 }: {
-  project: ProjectRecord;
-  onSelect: (project: ProjectRecord) => void;
+  project: ProjectItem;
+  onSelect: (project: ProjectItem) => void;
 }) {
   const coverUrl = project.images?.[0] || "";
   const photoCount = project.images?.length || 0;
@@ -846,13 +846,13 @@ function ProjectCard({
 
 export function ProjectsSection({
   projects,
-  loading,
+  loading = false,
 }: {
-  projects: ProjectRecord[];
-  loading: boolean;
+  projects: ProjectItem[];
+  loading?: boolean;
 }) {
   const [activeFilter, setActiveFilter] = useState<string>("All");
-  const [selectedProject, setSelectedProject] = useState<ProjectRecord | null>(
+  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
     null
   );
 

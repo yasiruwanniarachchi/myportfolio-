@@ -1,6 +1,4 @@
-"use client";
-
-import { useState, useEffect } from "react";
+import { getPortfolioData } from "@/lib/portfolioServer";
 import CustomCursor from "@/components/CustomCursor";
 import ChatWidget from "@/components/ChatWidget";
 import {
@@ -22,55 +20,53 @@ import {
   Footer,
 } from "@/components/portfolio/ContactAndFooter";
 
-export default function HomePage() {
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
+export const revalidate = 60;
 
-  useEffect(() => {
-    async function fetchProjects() {
-      try {
-        const res = await fetch("/api/projects");
-        const json = await res.json();
-        if (json.success && Array.isArray(json.data)) {
-          setProjects(json.data);
-        }
-      } catch (err) {
-        console.warn("Could not load projects:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchProjects();
-  }, []);
+export default async function HomePage() {
+  const data = await getPortfolioData();
+  const whatsappLink =
+    data.siteSettings.socialLinks?.find((s) => s.platform === "whatsapp")?.url ||
+    "https://wa.me/94770181369";
 
   return (
     <main style={{ background: "#0b1120", minHeight: "100vh", color: "#f1f5f9" }}>
       <CustomCursor />
       {/* 1. Sticky Navbar */}
-      <Navbar />
+      <Navbar settings={data.siteSettings} />
       {/* 2. Hero Section */}
-      <HeroSection />
+      <HeroSection settings={data.siteSettings} />
       {/* 3. Quick Stats Strip (4 Cards) */}
-      <QuickStatsStrip projectsCount={projects.length} />
+      <QuickStatsStrip
+        settings={data.siteSettings}
+        projectsCount={data.projects.length}
+        skillCategoriesCount={data.skillCategories.length}
+        awardsCount={data.awards.length}
+      />
       {/* 4. About Me Section (#about) */}
-      <AboutSection />
+      <AboutSection settings={data.siteSettings} />
       {/* 5. Featured Projects (#projects) */}
-      <ProjectsSection projects={projects} loading={loading} />
+      <ProjectsSection projects={data.projects} loading={false} />
       {/* 6. Work Experience & Field Deployments (#experience) */}
-      <ExperienceSection />
+      <ExperienceSection experiences={data.experiences} />
       {/* 7. Multidisciplinary Skills & Mastery (#skills) */}
-      <SkillsSection />
+      <SkillsSection skillCategories={data.skillCategories} />
       {/* 8. Education Section (#education) */}
-      <EducationSection />
+      <EducationSection education={data.education} />
       {/* 9. Awards, Certifications & Training Programmes (#awards) */}
-      <AwardsAndCertificationsSection />
+      <AwardsAndCertificationsSection
+        awards={data.awards}
+        certifications={data.certifications}
+      />
       {/* 10. Leadership & Society Positions (#leadership) */}
-      <LeadershipSection />
+      <LeadershipSection leadership={data.leadership} />
       {/* 11. Contact & Social Networks (#contact) */}
-      <ContactSection />
+      <ContactSection settings={data.siteSettings} />
       {/* 12. Footer */}
-      <Footer />
-      <ChatWidget />
+      <Footer settings={data.siteSettings} />
+      <ChatWidget
+        primaryEmail={data.siteSettings.emails?.primary}
+        whatsappUrl={whatsappLink}
+      />
     </main>
   );
 }

@@ -3,9 +3,9 @@ import { Toaster } from "react-hot-toast";
 import AuthProvider from "@/components/AuthProvider";
 
 export const metadata = {
-  title: "Yasiru Wanniarachchi | Embedded Systems, IoT & Full-Stack Engineer",
+  title: "Yasiru Wanniarachchi | Physics & Electronics, IoT & Full-Stack Engineer",
   description:
-    "Engineering portfolio of Yasiru Wanniarachchi — Physics & Electronics undergraduate specializing in Embedded Systems, IoT, Altium PCB Design, SolidWorks 3D CAD, Robotics, and Full-Stack Software Engineering.",
+    "Engineering portfolio of Yasiru Wanniarachchi — Physics & Electronics Engineer specializing in Embedded Systems, IoT, Altium PCB Design, SolidWorks 3D CAD, Robotics, and Full-Stack Software Engineering.",
   keywords: [
     "Yasiru Wanniarachchi",
     "Embedded Systems Engineer",

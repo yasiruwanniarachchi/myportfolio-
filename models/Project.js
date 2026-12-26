@@ -20,7 +20,8 @@ const ProjectSchema = new mongoose.Schema(
       required: [true, "Project category is required"],
       enum: {
         values: PROJECT_CATEGORY_ENUM,
-        message: "Category must be one of: IoT & Embedded, PCB & Hardware, Robotics & 3D, Software & AI",
+        message:
+          "Category must be one of: IoT & Embedded, PCB & Hardware, Robotics & 3D, Software & AI",
       },
     },
     images: {
@@ -92,17 +93,18 @@ const ProjectSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    order: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,
+    collection: "projects",
   }
 );
 
-// Prevent stale schema during dev hot-reload if schema changed
-if (mongoose.models.Project) {
-  delete mongoose.models.Project;
-}
-
-const Project = mongoose.model("Project", ProjectSchema);
+const Project =
+  mongoose.models.Project || mongoose.model("Project", ProjectSchema);
 
 export default Project;

@@ -3,11 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
-import {
-  CONTACT_DATA,
-  SOCIAL_NETWORKS,
-  type SocialNetworkItem,
-} from "@/src/data/portfolioData";
+import type { SiteSettingsItem, SocialLinkItem } from "@/src/types/cms";
 
 const GRAD = "linear-gradient(135deg, #3b82f6, #6366f1)";
 const GRAD_TEXT: React.CSSProperties = {
@@ -17,8 +13,8 @@ const GRAD_TEXT: React.CSSProperties = {
   backgroundClip: "text",
 };
 
-function SocialIcon({ id }: { id: SocialNetworkItem["id"] }) {
-  switch (id) {
+function SocialIcon({ platform }: { platform: SocialLinkItem["platform"] }) {
+  switch (platform) {
     case "linkedin":
       return (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
@@ -55,15 +51,35 @@ function SocialIcon({ id }: { id: SocialNetworkItem["id"] }) {
           <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .58.04.86.12V9.42a6.37 6.37 0 0 0-.86-.06 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.68a8.28 8.28 0 0 0 4.87 1.57V6.8a4.85 4.85 0 0 1-1.1-.11Z" />
         </svg>
       );
+    case "youtube":
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1C24 15.9 24 12 24 12s0-3.9-.5-5.8ZM9.6 15.5v-7l6.2 3.5-6.2 3.5Z" />
+        </svg>
+      );
+    default:
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+        </svg>
+      );
   }
 }
 
 // ─── 11. Contact & Social Networks (#contact) ────────────────────────────────
 
-export function ContactSection() {
+export function ContactSection({ settings }: { settings: SiteSettingsItem }) {
   const [copied, setCopied] = useState(false);
 
+  const primaryEmail = settings.emails?.primary || "";
+  const secondaryEmail = settings.emails?.secondary || "";
+  const orderedSocials = [...(settings.socialLinks || [])].sort(
+    (a, b) => (a.order ?? 0) - (b.order ?? 0)
+  );
+
   const handleCopyEmail = (email: string) => {
+    if (!email) return;
     navigator.clipboard.writeText(email);
     setCopied(true);
     toast.success("Email copied to clipboard! 📋");
@@ -76,7 +92,6 @@ export function ContactSection() {
       style={{ padding: "96px 24px", background: "#0b1120", position: "relative" }}
     >
       <div style={{ maxWidth: 1040, margin: "0 auto" }}>
-        {/* Heading */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -165,81 +180,87 @@ export function ContactSection() {
               Email Me Directly
             </h3>
             <p style={{ margin: 0, fontSize: 15, color: "#94a3b8" }}>
-              Send an inquiry to discuss engineering roles, internships, or custom builds
+              Send an inquiry to discuss engineering roles, collaborations, or custom builds
             </p>
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 12 }}>
-            <span
-              style={{
-                background: "rgba(11, 17, 32, 0.85)",
-                border: "1px solid rgba(59, 130, 246, 0.4)",
-                borderRadius: 12,
-                padding: "8px 16px",
-                fontSize: 14,
-                fontWeight: 600,
-                color: "#60a5fa",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-              }}
-            >
-              <span>🌐</span>
-              <span>{CONTACT_DATA.primaryEmail}</span>
-            </span>
+            {primaryEmail && (
+              <span
+                style={{
+                  background: "rgba(11, 17, 32, 0.85)",
+                  border: "1px solid rgba(59, 130, 246, 0.4)",
+                  borderRadius: 12,
+                  padding: "8px 16px",
+                  fontSize: 14,
+                  fontWeight: 600,
+                  color: "#60a5fa",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
+                <span>🌐</span>
+                <span>{primaryEmail}</span>
+              </span>
+            )}
 
-            <span
-              style={{
-                background: "rgba(11, 17, 32, 0.85)",
-                border: "1px solid rgba(30, 58, 95, 0.8)",
-                borderRadius: 12,
-                padding: "8px 16px",
-                fontSize: 14,
-                fontWeight: 500,
-                color: "#94a3b8",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-              }}
-            >
-              <span>📧</span>
-              <span>{CONTACT_DATA.fallbackEmail}</span>
-            </span>
+            {secondaryEmail && (
+              <span
+                style={{
+                  background: "rgba(11, 17, 32, 0.85)",
+                  border: "1px solid rgba(30, 58, 95, 0.8)",
+                  borderRadius: 12,
+                  padding: "8px 16px",
+                  fontSize: 14,
+                  fontWeight: 500,
+                  color: "#94a3b8",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
+                <span>📧</span>
+                <span>{secondaryEmail}</span>
+              </span>
+            )}
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 14, marginTop: 4 }}>
-            <motion.a
-              href={`mailto:${CONTACT_DATA.primaryEmail}?subject=Engineering%20Inquiry%20-%20Yasiru%20Wanniarachchi`}
-              whileHover={{ scale: 1.04, y: -2 }}
-              whileTap={{ scale: 0.98 }}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 10,
-                background: GRAD,
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: 15,
-                padding: "13px 32px",
-                borderRadius: 14,
-                textDecoration: "none",
-                boxShadow: "0 8px 28px rgba(59, 130, 246, 0.4)",
-              }}
-            >
-              <svg width="19" height="19" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                />
-              </svg>
-              <span>Open in Mail Client</span>
-            </motion.a>
+            {primaryEmail && (
+              <motion.a
+                href={`mailto:${primaryEmail}?subject=Engineering%20Inquiry%20-%20${encodeURIComponent(settings.fullName || "Yasiru Wanniarachchi")}`}
+                whileHover={{ scale: 1.04, y: -2 }}
+                whileTap={{ scale: 0.98 }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 10,
+                  background: GRAD,
+                  color: "#ffffff",
+                  fontWeight: 700,
+                  fontSize: 15,
+                  padding: "13px 32px",
+                  borderRadius: 14,
+                  textDecoration: "none",
+                  boxShadow: "0 8px 28px rgba(59, 130, 246, 0.4)",
+                }}
+              >
+                <svg width="19" height="19" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                  />
+                </svg>
+                <span>Open in Mail Client</span>
+              </motion.a>
+            )}
 
             <motion.button
               type="button"
-              onClick={() => handleCopyEmail(CONTACT_DATA.primaryEmail)}
+              onClick={() => handleCopyEmail(primaryEmail || secondaryEmail)}
               whileHover={{ scale: 1.04, y: -2 }}
               whileTap={{ scale: 0.98 }}
               style={{
@@ -261,7 +282,7 @@ export function ContactSection() {
           </div>
         </motion.div>
 
-        {/* Social & Developer Networks (Top row: LinkedIn, GitHub, WhatsApp; Second row: Facebook, Instagram, TikTok) */}
+        {/* Social & Developer Networks */}
         <div>
           <div style={{ textAlign: "center", marginBottom: 26 }}>
             <h3 style={{ margin: "0 0 6px", fontSize: 20, fontWeight: 800, color: "#ffffff" }}>
@@ -273,76 +294,81 @@ export function ContactSection() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {SOCIAL_NETWORKS.map((item, index) => (
-              <motion.a
-                key={item.id}
-                href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.38, delay: index * 0.06 }}
-                whileHover={{ y: -5, scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "20px 22px",
-                  borderRadius: 18,
-                  background: "#111827",
-                  border: "1px solid " + item.border,
-                  textDecoration: "none",
-                  boxShadow: "0 6px 20px rgba(0, 0, 0, 0.25)",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 15 }}>
+            {orderedSocials.map((item, index) => {
+              const color = item.color || "#3b82f6";
+              const bg = `${color}1f`;
+              const border = `${color}59`;
+              return (
+                <motion.a
+                  key={item.id || item.name}
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.38, delay: index * 0.06 }}
+                  whileHover={{ y: -5, scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: "20px 22px",
+                    borderRadius: 18,
+                    background: "#111827",
+                    border: `1px solid ${border}`,
+                    textDecoration: "none",
+                    boxShadow: "0 6px 20px rgba(0, 0, 0, 0.25)",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 15 }}>
+                    <div
+                      style={{
+                        width: 46,
+                        height: 46,
+                        borderRadius: 14,
+                        background: bg,
+                        color,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        border: `1px solid ${border}`,
+                        flexShrink: 0,
+                      }}
+                    >
+                      <SocialIcon platform={item.platform} />
+                    </div>
+
+                    <div>
+                      <h4 style={{ margin: "0 0 3px", fontSize: 16, fontWeight: 700, color: "#ffffff" }}>
+                        {item.name}
+                      </h4>
+                      <p style={{ margin: 0, fontSize: 12, color: "#94a3b8" }}>
+                        {item.action || item.handle}
+                      </p>
+                    </div>
+                  </div>
+
                   <div
                     style={{
-                      width: 46,
-                      height: 46,
-                      borderRadius: 14,
-                      background: item.bg,
-                      color: item.color,
+                      width: 32,
+                      height: 32,
+                      borderRadius: 10,
+                      background: "rgba(11, 17, 32, 0.65)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      border: "1px solid " + item.border,
-                      flexShrink: 0,
+                      color,
+                      fontSize: 14,
+                      fontWeight: 800,
                     }}
                   >
-                    <SocialIcon id={item.id} />
+                    ↗
                   </div>
-
-                  <div>
-                    <h4 style={{ margin: "0 0 3px", fontSize: 16, fontWeight: 700, color: "#ffffff" }}>
-                      {item.name}
-                    </h4>
-                    <p style={{ margin: 0, fontSize: 12, color: "#94a3b8" }}>
-                      {item.action}
-                    </p>
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 10,
-                    background: "rgba(11, 17, 32, 0.65)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: item.color,
-                    fontSize: 14,
-                    fontWeight: 800,
-                  }}
-                >
-                  ↗
-                </div>
-              </motion.a>
-            ))}
+                </motion.a>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -352,7 +378,11 @@ export function ContactSection() {
 
 // ─── 12. Footer (Hidden /admin link attached ONLY to ©) ──────────────────────
 
-export function Footer() {
+export function Footer({ settings }: { settings: SiteSettingsItem }) {
+  const orderedSocials = [...(settings.socialLinks || [])].sort(
+    (a, b) => (a.order ?? 0) - (b.order ?? 0)
+  );
+
   return (
     <footer
       style={{
@@ -374,9 +404,9 @@ export function Footer() {
         }}
       >
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 12 }}>
-          {SOCIAL_NETWORKS.map((item) => (
+          {orderedSocials.map((item) => (
             <a
-              key={item.id}
+              key={item.id || item.name}
               href={item.url}
               target="_blank"
               rel="noopener noreferrer"
@@ -391,12 +421,12 @@ export function Footer() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                color: item.color,
+                color: item.color || "#60a5fa",
                 textDecoration: "none",
               }}
             >
               <span style={{ transform: "scale(0.82)", display: "flex" }}>
-                <SocialIcon id={item.id} />
+                <SocialIcon platform={item.platform} />
               </span>
             </a>
           ))}
@@ -409,7 +439,7 @@ export function Footer() {
           >
             ©
           </a>{" "}
-          2026 Yasiru Wanniarachchi. Multidisciplinary Engineer. All rights reserved.
+          2026 {settings.fullName || "Yasiru Wanniarachchi"}. Multidisciplinary Engineer. All rights reserved.
         </p>
       </div>
     </footer>

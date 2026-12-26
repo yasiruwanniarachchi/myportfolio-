@@ -12,6 +12,7 @@ import {
   normalizeImages,
   normalizeProject,
 } from "@/lib/normalizeProject";
+import { revalidatePortfolioPaths } from "@/lib/cmsRouteFactory";
 
 function parseListField(raw) {
   if (!raw) return [];
@@ -322,6 +323,8 @@ export async function PUT(request, { params }) {
       );
     }
 
+    revalidatePortfolioPaths();
+
     return NextResponse.json({
       success: true,
       data: normalizeProject(updated),
@@ -341,6 +344,8 @@ export async function PUT(request, { params }) {
     );
   }
 }
+
+export { PUT as PATCH };
 
 // ─── DELETE: Authenticated delete of project & Cloudinary cleanup ────────────
 export async function DELETE(_request, { params }) {
@@ -384,6 +389,8 @@ export async function DELETE(_request, { params }) {
         imagesToDelete.map((url) => deleteCloudinaryImageByUrl(url))
       );
     }
+
+    revalidatePortfolioPaths();
 
     return NextResponse.json({
       success: true,

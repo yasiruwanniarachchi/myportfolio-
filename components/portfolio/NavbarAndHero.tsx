@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TypeAnimation } from "react-type-animation";
-import { PROFILE_DATA } from "@/src/data/portfolioData";
+import type { SiteSettingsItem } from "@/src/types/cms";
 
 const GRAD = "linear-gradient(135deg, #3b82f6, #6366f1)";
 const GRAD_TEXT: React.CSSProperties = {
@@ -27,7 +27,7 @@ const NAV_LINKS = [
 
 // ─── 1. Sticky Navbar ────────────────────────────────────────────────────────
 
-export function Navbar() {
+export function Navbar({ settings }: { settings: SiteSettingsItem }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -36,6 +36,8 @@ export function Navbar() {
     window.addEventListener("scroll", fn);
     return () => window.removeEventListener("scroll", fn);
   }, []);
+
+  const cvHref = settings.cvUrl || "/Yasiru_Wanniarachchi_CV.pdf";
 
   return (
     <motion.nav
@@ -69,7 +71,6 @@ export function Navbar() {
           gap: 16,
         }}
       >
-        {/* Left: Brand Logo */}
         <motion.a
           href="#hero"
           whileHover={{ scale: 1.04 }}
@@ -82,10 +83,9 @@ export function Navbar() {
             ...GRAD_TEXT,
           }}
         >
-          {PROFILE_DATA.brandLogo}
+          {settings.brandLogo || "<YASHUU />"}
         </motion.a>
 
-        {/* Center: Desktop Navigation Links */}
         <div className="hidden md:flex items-center gap-7">
           {NAV_LINKS.map((item) => (
             <a
@@ -98,13 +98,12 @@ export function Navbar() {
           ))}
         </div>
 
-        {/* Right: Download CV + Compact Let's Talk CTA */}
         <div className="hidden md:flex items-center gap-3">
           <a
-            href={PROFILE_DATA.cvPath}
+            href={cvHref}
             target="_blank"
             rel="noopener noreferrer"
-            download={PROFILE_DATA.cvDownloadName}
+            download="Yasiru_Wanniarachchi_CV.pdf"
             style={{
               border: "1px solid rgba(59, 130, 246, 0.45)",
               background: "rgba(59, 130, 246, 0.1)",
@@ -152,7 +151,6 @@ export function Navbar() {
           </a>
         </div>
 
-        {/* Mobile Menu Toggle */}
         <button
           type="button"
           className="md:hidden inline-flex items-center justify-center rounded-lg border border-blue-900/70 bg-slate-900/90 p-2 text-slate-200"
@@ -171,7 +169,6 @@ export function Navbar() {
         </button>
       </div>
 
-      {/* Mobile Drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
@@ -193,10 +190,10 @@ export function Navbar() {
               ))}
               <div className="mt-2 flex flex-wrap gap-3 pt-3 border-t border-slate-800">
                 <a
-                  href={PROFILE_DATA.cvPath}
+                  href={cvHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  download={PROFILE_DATA.cvDownloadName}
+                  download="Yasiru_Wanniarachchi_CV.pdf"
                   onClick={() => setMobileOpen(false)}
                   style={{
                     border: "1px solid rgba(59, 130, 246, 0.45)",
@@ -237,11 +234,23 @@ export function Navbar() {
 
 // ─── 2. Hero Section ─────────────────────────────────────────────────────────
 
-export function HeroSection() {
+export function HeroSection({ settings }: { settings: SiteSettingsItem }) {
+  const roles =
+    settings.typingRoles && settings.typingRoles.length > 0
+      ? settings.typingRoles
+      : [
+          "Embedded Systems Engineer",
+          "IoT & Hardware Engineer",
+          "PCB & 3D Designer",
+          "Full-Stack Developer",
+        ];
+
   const typingSequence: Array<string | number> = [];
-  PROFILE_DATA.typingRoles.forEach((role) => {
+  roles.forEach((role) => {
     typingSequence.push(role, 2000);
   });
+
+  const cvHref = settings.cvUrl || "/Yasiru_Wanniarachchi_CV.pdf";
 
   return (
     <section
@@ -257,7 +266,6 @@ export function HeroSection() {
         paddingTop: 84,
       }}
     >
-      {/* Background dot pattern */}
       <div
         style={{
           position: "absolute",
@@ -268,8 +276,6 @@ export function HeroSection() {
           backgroundSize: "32px 32px",
         }}
       />
-
-      {/* Ambient background glows */}
       <div
         style={{
           position: "absolute",
@@ -299,7 +305,6 @@ export function HeroSection() {
         }}
       />
 
-      {/* Two-Column Hero Content */}
       <div
         style={{
           position: "relative",
@@ -316,7 +321,6 @@ export function HeroSection() {
           flexWrap: "wrap",
         }}
       >
-        {/* Left: Intro */}
         <div
           style={{
             flex: "1 1 520px",
@@ -325,7 +329,6 @@ export function HeroSection() {
             flexDirection: "column",
           }}
         >
-          {/* Status Badge */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -357,10 +360,9 @@ export function HeroSection() {
                 flexShrink: 0,
               }}
             />
-            <span>{PROFILE_DATA.statusBadge}</span>
+            <span>{settings.statusBadge}</span>
           </motion.div>
 
-          {/* Greeting */}
           <motion.p
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -375,7 +377,6 @@ export function HeroSection() {
             Hello, I&apos;m
           </motion.p>
 
-          {/* Full Name */}
           <motion.h1
             initial={{ opacity: 0, y: 26 }}
             animate={{ opacity: 1, y: 0 }}
@@ -393,10 +394,9 @@ export function HeroSection() {
               backgroundClip: "text",
             }}
           >
-            {PROFILE_DATA.fullName}
+            {settings.fullName}
           </motion.h1>
 
-          {/* Typing Role Title */}
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -424,7 +424,6 @@ export function HeroSection() {
             </span>
           </motion.div>
 
-          {/* Short 2-line Intro */}
           <motion.p
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -437,19 +436,14 @@ export function HeroSection() {
               marginBottom: 32,
             }}
           >
-            {PROFILE_DATA.heroIntro}
+            {settings.heroIntro}
           </motion.p>
 
-          {/* 3 Hero Action Buttons */}
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.52 }}
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 12,
-            }}
+            style={{ display: "flex", flexWrap: "wrap", gap: 12 }}
           >
             <motion.a
               href="#projects"
@@ -476,10 +470,10 @@ export function HeroSection() {
             </motion.a>
 
             <motion.a
-              href={PROFILE_DATA.cvPath}
+              href={cvHref}
               target="_blank"
               rel="noopener noreferrer"
-              download={PROFILE_DATA.cvDownloadName}
+              download="Yasiru_Wanniarachchi_CV.pdf"
               whileHover={{ scale: 1.04, y: -2 }}
               whileTap={{ scale: 0.97 }}
               style={{
@@ -530,7 +524,7 @@ export function HeroSection() {
           </motion.div>
         </div>
 
-        {/* Right: Profile Photo Showcase */}
+        {/* Right: Profile Photo */}
         <motion.div
           initial={{ opacity: 0, scale: 0.85 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -545,7 +539,6 @@ export function HeroSection() {
             margin: "0 auto",
           }}
         >
-          {/* Outer rotating dashed ring */}
           <motion.div
             animate={{ rotate: 360 }}
             transition={{ duration: 26, repeat: Infinity, ease: "linear" }}
@@ -557,8 +550,6 @@ export function HeroSection() {
               pointerEvents: "none",
             }}
           />
-
-          {/* Inner counter-rotating ring */}
           <motion.div
             animate={{ rotate: -360 }}
             transition={{ duration: 34, repeat: Infinity, ease: "linear" }}
@@ -570,8 +561,6 @@ export function HeroSection() {
               pointerEvents: "none",
             }}
           />
-
-          {/* Radial soft glow */}
           <div
             style={{
               position: "absolute",
@@ -584,7 +573,6 @@ export function HeroSection() {
             }}
           />
 
-          {/* Profile Circle Frame */}
           <motion.div
             animate={{ y: [0, -10, 0] }}
             transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
@@ -603,7 +591,7 @@ export function HeroSection() {
           >
             <img
               src="/profile.png"
-              alt="Yasiru Wanniarachchi - Embedded, IoT & Software Engineer"
+              alt={`${settings.fullName} - Physics & Electronics Engineer`}
               style={{
                 width: "100%",
                 height: "100%",
@@ -614,108 +602,65 @@ export function HeroSection() {
             />
           </motion.div>
 
-          {/* Clean Achievement Floating Badge (Replaced 5+ Years Exp.) */}
-          <motion.div
-            animate={{ y: [0, -6, 0] }}
-            transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
-            style={{
-              position: "absolute",
-              bottom: 18,
-              right: -6,
-              zIndex: 20,
-              background: "rgba(17, 24, 39, 0.94)",
-              backdropFilter: "blur(10px)",
-              border: "1px solid rgba(59,130,246,0.45)",
-              borderRadius: 14,
-              padding: "10px 15px",
-              fontSize: 12,
-              fontWeight: 700,
-              color: "#93c5fd",
-              boxShadow: "0 10px 26px rgba(0,0,0,0.5)",
-              whiteSpace: "nowrap",
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            <span style={{ fontSize: 15 }}>🏆</span>
-            <span>{PROFILE_DATA.heroBadge}</span>
-          </motion.div>
+          {settings.heroBadge && (
+            <motion.div
+              animate={{ y: [0, -6, 0] }}
+              transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+              style={{
+                position: "absolute",
+                bottom: 18,
+                right: -6,
+                zIndex: 20,
+                background: "rgba(17, 24, 39, 0.94)",
+                backdropFilter: "blur(10px)",
+                border: "1px solid rgba(59,130,246,0.45)",
+                borderRadius: 14,
+                padding: "10px 15px",
+                fontSize: 12,
+                fontWeight: 700,
+                color: "#93c5fd",
+                boxShadow: "0 10px 26px rgba(0,0,0,0.5)",
+                whiteSpace: "nowrap",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <span style={{ fontSize: 15 }}>🏆</span>
+              <span>{settings.heroBadge}</span>
+            </motion.div>
+          )}
         </motion.div>
       </div>
-
-      {/* Scroll Indicator */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.2 }}
-        style={{
-          position: "absolute",
-          bottom: 20,
-          left: "50%",
-          transform: "translateX(-50%)",
-        }}
-      >
-        <motion.div
-          animate={{ y: [0, 7, 0] }}
-          transition={{ duration: 1.5, repeat: Infinity }}
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 3,
-            color: "#475569",
-          }}
-        >
-          <span style={{ fontSize: 10, letterSpacing: "0.15em", textTransform: "uppercase" }}>
-            Scroll
-          </span>
-          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
-        </motion.div>
-      </motion.div>
     </section>
   );
 }
 
 // ─── 3. Quick Stats Strip (4 Cards) ──────────────────────────────────────────
 
-export function QuickStatsStrip({ projectsCount }: { projectsCount: number }) {
-  const stats = [
-    {
-      value: String(projectsCount),
-      label: "Published Projects",
-      subtext: "Live from MongoDB Portfolio",
-      icon: "🚀",
-    },
-    {
-      value: "3×",
-      label: "National & Uni Awards",
-      subtext: "Battle Bot · SLIIT Drone · NOVA Physics",
-      icon: "🏆",
-    },
-    {
-      value: "6",
-      label: "Core Tech Disciplines",
-      subtext: "Embedded · PCB · 3D · Cloud · Sec · Creative",
-      icon: "🛠️",
-    },
-    {
-      value: "4+",
-      label: "Field Deployments",
-      subtext: "Bibila · Sewanagala · Lakdanavi · Nugegoda",
-      icon: "📡",
-    },
-  ];
+export function QuickStatsStrip({
+  settings,
+  projectsCount,
+  skillCategoriesCount,
+  awardsCount,
+}: {
+  settings: SiteSettingsItem;
+  projectsCount: number;
+  skillCategoriesCount: number;
+  awardsCount: number;
+}) {
+  const resolveValue = (
+    source?: "projects" | "skillCategories" | "awards" | "none",
+    fallback?: string
+  ) => {
+    if (source === "projects") return String(projectsCount);
+    if (source === "skillCategories") return String(skillCategoriesCount);
+    if (source === "awards") return `${awardsCount}×`;
+    return fallback || "0";
+  };
 
   return (
-    <section
-      style={{
-        padding: "36px 0 64px",
-        background: "#0b1120",
-      }}
-    >
+    <section style={{ padding: "36px 0 64px", background: "#0b1120" }}>
       <div style={{ maxWidth: 1152, margin: "0 auto", padding: "0 24px" }}>
         <div
           style={{
@@ -724,9 +669,9 @@ export function QuickStatsStrip({ projectsCount }: { projectsCount: number }) {
             gap: 20,
           }}
         >
-          {stats.map((stat, i) => (
+          {(settings.statsCards || []).map((stat, i) => (
             <motion.div
-              key={stat.label}
+              key={stat.id || stat.label}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -753,7 +698,7 @@ export function QuickStatsStrip({ projectsCount }: { projectsCount: number }) {
                   ...GRAD_TEXT,
                 }}
               >
-                {stat.value}
+                {resolveValue(stat.dynamicSource, stat.value)}
               </div>
               <p
                 style={{
@@ -785,7 +730,9 @@ export function QuickStatsStrip({ projectsCount }: { projectsCount: number }) {
 
 // ─── 4. About Me Section (#about) ────────────────────────────────────────────
 
-export function AboutSection() {
+export function AboutSection({ settings }: { settings: SiteSettingsItem }) {
+  const chipIcons = ["📍", "🎓", "⚡", "🛰️", "🔧"];
+
   return (
     <section
       id="about"
@@ -849,16 +796,16 @@ export function AboutSection() {
               lineHeight: 1.9,
               color: "#cbd5e1",
               margin: "0 0 28px",
+              whiteSpace: "pre-line",
             }}
           >
-            {PROFILE_DATA.aboutCopy}
+            {settings.aboutText}
           </p>
 
-          {/* 3 Subtle Info Chips */}
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-            {PROFILE_DATA.aboutChips.map((chip) => (
+            {(settings.aboutChips || []).map((chip, idx) => (
               <span
-                key={chip.label}
+                key={chip}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -872,8 +819,8 @@ export function AboutSection() {
                   color: "#93c5fd",
                 }}
               >
-                <span>{chip.icon}</span>
-                <span>{chip.label}</span>
+                <span>{chipIcons[idx % chipIcons.length]}</span>
+                <span>{chip}</span>
               </span>
             ))}
           </div>

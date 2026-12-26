@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import connectDB from "@/lib/mongodb";
 import Project, { PROJECT_CATEGORY_ENUM } from "@/models/Project";
 import { getAdminSession } from "@/lib/auth";
 import { uploadImageBuffer } from "@/lib/cloudinary";
 import { buildFullDescription, normalizeProject } from "@/lib/normalizeProject";
+import { revalidatePortfolioPaths } from "@/lib/cmsRouteFactory";
 
 function parseListField(raw) {
   if (!raw) return [];
@@ -43,7 +45,7 @@ export async function GET() {
       return NextResponse.json({ success: true, data: [] });
     }
     const projects = await Project.find({})
-      .sort({ isFeatured: -1, createdAt: -1 })
+      .sort({ order: 1, isFeatured: -1, createdAt: -1 })
       .lean();
     const normalized = projects.map((doc) => normalizeProject(doc));
     return NextResponse.json({ success: true, data: normalized });
@@ -153,6 +155,7 @@ export async function POST(request) {
       }
     }
 
+    const count = await Project.countDocuments();
     const project = await Project.create({
       title,
       category,
@@ -169,7 +172,10 @@ export async function POST(request) {
       githubUrl,
       liveDemoUrl,
       videoUrl,
+      order: count,
     });
+
+    revalidatePortfolioPaths();
 
     return NextResponse.json(
       { success: true, data: normalizeProject(project.toObject()) },
@@ -186,6 +192,64 @@ export async function POST(request) {
     }
     return NextResponse.json(
       { success: false, error: error.message || "Failed to create project" },
+      { status: 500 }
+    );
+  }
+}
+
+// ─── PATCH: Authenticated bulk reorder of projects ───────────────────────────
+export async function PATCH(request) {
+  try {
+    const session = await getAdminSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized. Admin authentication required." },
+        { status: 401 }
+      );
+    }
+
+    const conn = await connectDB();
+    if (!conn) {
+      return NextResponse.json(
+        { success: false, error: "Database connection unavailable." },
+        { status: 503 }
+      );
+    }
+
+    const body = await request.json();
+    if (!Array.isArray(body.orderedIds)) {
+      return NextResponse.json(
+        { success: false, error: "orderedIds array is required." },
+        { status: 400 }
+      );
+    }
+
+    const validIds = body.orderedIds
+      .map((id) => String(id))
+      .filter((id) => mongoose.Types.ObjectId.isValid(id));
+
+    if (validIds.length > 0) {
+      await Project.bulkWrite(
+        validIds.map((id, index) => ({
+          updateOne: {
+            filter: { _id: id },
+            update: { $set: { order: index } },
+          },
+        }))
+      );
+    }
+
+    revalidatePortfolioPaths();
+    const updated = await Project.find({})
+      .sort({ order: 1, isFeatured: -1, createdAt: -1 })
+      .lean();
+    return NextResponse.json({
+      success: true,
+      data: updated.map((doc) => normalizeProject(doc)),
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { success: false, error: error.message || "Failed to reorder projects" },
       { status: 500 }
     );
   }
