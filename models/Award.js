@@ -37,6 +37,11 @@ const AwardSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    certificateImage: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     order: {
       type: Number,
       default: 0,
@@ -48,6 +53,10 @@ const AwardSchema = new mongoose.Schema(
   }
 );
 
-const Award = mongoose.models.Award || mongoose.model("Award", AwardSchema);
+if (mongoose.models.Award) {
+  delete mongoose.models.Award;
+}
+
+const Award = mongoose.model("Award", AwardSchema);
 
 export default Award;

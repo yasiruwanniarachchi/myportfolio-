@@ -72,6 +72,9 @@ export function sanitizeAward(body: Record<string, unknown>) {
     year: String(body.year || "").trim(),
     description: String(body.description || "").trim(),
     image: String(body.image || "").trim(),
+    certificateImage: String(
+      body.certificateImage ?? body.certificate ?? ""
+    ).trim(),
     ...(body.order !== undefined ? { order: Number(body.order) || 0 } : {}),
   };
 }

@@ -89,6 +89,7 @@ export interface AwardItem {
   year: string;
   description: string;
   image: string;
+  certificateImage?: string;
   order: number;
 }
 

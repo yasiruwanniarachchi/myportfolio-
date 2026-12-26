@@ -1030,24 +1030,52 @@ export function AwardsAndCertificationsSection({
                       {award.description}
                     </p>
                   )}
-                  {award.image && (
-                    <button
-                      type="button"
-                      onClick={() => setPreview({ url: award.image, title: award.title })}
-                      style={{
-                        marginTop: 12,
-                        background: "rgba(59,130,246,0.12)",
-                        border: "1px solid rgba(59,130,246,0.35)",
-                        color: "#93c5fd",
-                        borderRadius: 8,
-                        padding: "5px 11px",
-                        fontSize: 12,
-                        fontWeight: 600,
-                        cursor: "pointer",
-                      }}
-                    >
-                      🖼️ View Award Photo
-                    </button>
+                  {(award.image || award.certificateImage) && (
+                    <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      {award.image && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreview({ url: award.image, title: award.title })
+                          }
+                          style={{
+                            background: "rgba(59,130,246,0.12)",
+                            border: "1px solid rgba(59,130,246,0.35)",
+                            color: "#93c5fd",
+                            borderRadius: 8,
+                            padding: "5px 11px",
+                            fontSize: 12,
+                            fontWeight: 600,
+                            cursor: "pointer",
+                          }}
+                        >
+                          🖼️ View Award Photo
+                        </button>
+                      )}
+                      {award.certificateImage && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreview({
+                              url: award.certificateImage || "",
+                              title: `${award.title} — Certificate`,
+                            })
+                          }
+                          style={{
+                            background: "rgba(99,102,241,0.14)",
+                            border: "1px solid rgba(99,102,241,0.4)",
+                            color: "#c7d2fe",
+                            borderRadius: 8,
+                            padding: "5px 11px",
+                            fontSize: 12,
+                            fontWeight: 600,
+                            cursor: "pointer",
+                          }}
+                        >
+                          📜 View Certificate
+                        </button>
+                      )}
+                    </div>
                   )}
                 </motion.div>
               ))}

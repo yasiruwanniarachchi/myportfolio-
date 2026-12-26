@@ -1050,13 +1050,24 @@ export function AwardsCmsTab({
     year: "",
     description: "",
     image: "",
+    certificateImage: "",
   });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingCert, setUploadingCert] = useState(false);
 
   const reset = () => {
     setEditingId(null);
-    setForm({ title: "", rank: "", event: "", organization: "", year: "", description: "", image: "" });
+    setForm({
+      title: "",
+      rank: "",
+      event: "",
+      organization: "",
+      year: "",
+      description: "",
+      image: "",
+      certificateImage: "",
+    });
   };
 
   const loadForEdit = (item: AwardItem) => {
@@ -1069,6 +1080,7 @@ export function AwardsCmsTab({
       year: item.year,
       description: item.description,
       image: item.image || "",
+      certificateImage: item.certificateImage || "",
     });
   };
 
@@ -1083,6 +1095,24 @@ export function AwardsCmsTab({
       toast.error(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleCertUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingCert(true);
+    try {
+      const [url] = await uploadFilesToCloudinary(
+        [file],
+        "portfolio-award-certificates",
+        "image"
+      );
+      if (url) setForm((p) => ({ ...p, certificateImage: url }));
+      toast.success("Certificate photo uploaded!");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploadingCert(false);
     }
   };
 
@@ -1153,15 +1183,84 @@ export function AwardsCmsTab({
           </div>
           <textarea rows={3} value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} placeholder="Description..." style={{ ...inputStyle, resize: "vertical" }} />
 
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <input value={form.image} onChange={(e) => setForm((p) => ({ ...p, image: e.target.value }))} placeholder="Optional Award Photo URL" style={{ ...inputStyle, flex: 1 }} />
-            <label style={{ ...editBtnStyle, whiteSpace: "nowrap" }}>
-              <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => handleImageUpload(e.target.files?.[0])} />
-              {uploading ? "..." : "Upload"}
-            </label>
+          {/* Award Photo Upload */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <label style={labelStyle}>Award Photo (Optional)</label>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <input value={form.image} onChange={(e) => setForm((p) => ({ ...p, image: e.target.value }))} placeholder="Award Photo URL" style={{ ...inputStyle, flex: 1 }} />
+              <label style={{ ...editBtnStyle, whiteSpace: "nowrap" }}>
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    handleImageUpload(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+                {uploading ? "Uploading..." : "🖼️ Upload"}
+              </label>
+            </div>
+            {form.image && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <img
+                  src={form.image}
+                  alt="Award preview"
+                  style={{ width: 64, height: 46, objectFit: "cover", borderRadius: 8, border: "1px solid rgba(59,130,246,0.4)" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setForm((p) => ({ ...p, image: "" }))}
+                  style={{ ...deleteBtnStyle, padding: "4px 8px", fontSize: 11 }}
+                >
+                  Remove Photo
+                </button>
+              </div>
+            )}
           </div>
 
-          <button type="submit" disabled={saving || uploading} style={primaryBtnStyle}>
+          {/* Certificate Photo Upload */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <label style={labelStyle}>Certificate Photo (Optional)</label>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <input
+                value={form.certificateImage}
+                onChange={(e) => setForm((p) => ({ ...p, certificateImage: e.target.value }))}
+                placeholder="Certificate Photo URL"
+                style={{ ...inputStyle, flex: 1 }}
+              />
+              <label style={{ ...editBtnStyle, whiteSpace: "nowrap" }}>
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    handleCertUpload(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+                {uploadingCert ? "Uploading..." : "📜 Upload Certificate"}
+              </label>
+            </div>
+            {form.certificateImage && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <img
+                  src={form.certificateImage}
+                  alt="Certificate preview"
+                  style={{ width: 64, height: 46, objectFit: "cover", borderRadius: 8, border: "1px solid rgba(99,102,241,0.45)" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setForm((p) => ({ ...p, certificateImage: "" }))}
+                  style={{ ...deleteBtnStyle, padding: "4px 8px", fontSize: 11 }}
+                >
+                  Remove Certificate
+                </button>
+              </div>
+            )}
+          </div>
+
+          <button type="submit" disabled={saving || uploading || uploadingCert} style={primaryBtnStyle}>
             {saving ? "Saving..." : editingId ? "Save Award" : "Add Award"}
           </button>
         </form>
@@ -1177,9 +1276,23 @@ export function AwardsCmsTab({
               <button type="button" disabled={idx === 0} onClick={() => persistOrder("/api/awards", items, idx, -1, setItems, onMutated)} style={smallIconBtn(idx === 0)}>▲</button>
               <button type="button" disabled={idx === items.length - 1} onClick={() => persistOrder("/api/awards", items, idx, 1, setItems, onMutated)} style={smallIconBtn(idx === items.length - 1)}>▼</button>
             </div>
-            <div style={{ flex: 1 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
               <p style={{ margin: "0 0 2px", fontSize: 14, fontWeight: 700, color: "#fff" }}>{item.rank} — {item.title}</p>
-              <p style={{ margin: 0, fontSize: 12, color: "#94a3b8" }}>{item.organization || item.event} {item.year ? `· ${item.year}` : ""}</p>
+              <p style={{ margin: "0 0 4px", fontSize: 12, color: "#94a3b8" }}>{item.organization || item.event} {item.year ? `· ${item.year}` : ""}</p>
+              {(item.image || item.certificateImage) && (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {item.image && (
+                    <span style={{ fontSize: 10.5, fontWeight: 600, color: "#93c5fd", background: "rgba(59,130,246,0.14)", padding: "1px 7px", borderRadius: 5 }}>
+                      🖼️ Photo
+                    </span>
+                  )}
+                  {item.certificateImage && (
+                    <span style={{ fontSize: 10.5, fontWeight: 600, color: "#c7d2fe", background: "rgba(99,102,241,0.16)", padding: "1px 7px", borderRadius: 5 }}>
+                      📜 Certificate
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
             <div style={{ display: "flex", gap: 6 }}>
               <button type="button" onClick={() => loadForEdit(item)} style={editBtnStyle}>Edit</button>
