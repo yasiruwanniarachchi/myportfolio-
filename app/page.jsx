@@ -20,7 +20,7 @@ import {
   Footer,
 } from "@/components/portfolio/ContactAndFooter";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const data = await getPortfolioData();

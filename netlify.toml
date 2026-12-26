@@ -1,0 +1,4 @@
+[build.environment]
+  # CLOUDINARY_CLOUD_NAME and NEXTAUTH_URL are public values embedded in image URLs / canonical links,
+  # not secrets. Keep scanning active for all real secrets (API secrets, DB URI, passwords).
+  SECRETS_SCAN_OMIT_KEYS = "CLOUDINARY_CLOUD_NAME,NEXTAUTH_URL"
