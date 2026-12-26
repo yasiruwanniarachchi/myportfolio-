@@ -9,6 +9,8 @@ interface RawProjectDoc {
   _id?: { toString(): string } | string;
   title?: string;
   category?: string;
+  thumbnail?: string;
+  gallery?: Array<string | RawLegacyImage>;
   images?: Array<string | RawLegacyImage>;
   imageUrl?: string;
   shortDescription?: string;
@@ -23,6 +25,11 @@ interface RawProjectDoc {
   role?: string;
   date?: string;
   isFeatured?: boolean;
+  links?: {
+    github?: string;
+    liveDemo?: string;
+    video?: string;
+  };
   githubUrl?: string;
   liveDemoUrl?: string;
   liveUrl?: string;
@@ -93,12 +100,25 @@ export function normalizeImages(
 }
 
 export function normalizeProject(doc: RawProjectDoc): ProjectItem {
-  const images = normalizeImages(doc.images, doc.imageUrl);
+  const legacyImages = normalizeImages(doc.images, doc.imageUrl);
+  const thumbnail = (doc.thumbnail || legacyImages[0] || "").trim();
+
+  // If `gallery` is explicitly present on the document, respect it; otherwise migrate legacy images
+  const gallery = Array.isArray(doc.gallery)
+    ? normalizeImages(doc.gallery)
+    : legacyImages.length > 1
+    ? legacyImages
+    : [];
+
+  const combinedImages = Array.from(
+    new Set([thumbnail, ...gallery].filter(Boolean))
+  );
+
   const shortDescription = (doc.shortDescription || doc.description || "").trim();
   const fullDescription = (
     doc.fullDescription ||
     doc.detailedDescription ||
-    shortDescription
+    ""
   ).trim();
 
   const rawStack =
@@ -107,6 +127,15 @@ export function normalizeProject(doc: RawProjectDoc): ProjectItem {
       : Array.isArray(doc.tags)
       ? doc.tags
       : [];
+
+  const github = (doc.links?.github || doc.githubUrl || "").trim();
+  const liveDemo = (
+    doc.links?.liveDemo ||
+    doc.liveDemoUrl ||
+    doc.liveUrl ||
+    ""
+  ).trim();
+  const video = (doc.links?.video || doc.videoUrl || "").trim();
 
   const createdAt = doc.createdAt
     ? new Date(doc.createdAt).toISOString()
@@ -119,7 +148,9 @@ export function normalizeProject(doc: RawProjectDoc): ProjectItem {
     _id: typeof doc._id === "string" ? doc._id : doc._id?.toString() || "",
     title: (doc.title || "").trim(),
     category: normalizeCategory(doc.category),
-    images,
+    thumbnail,
+    gallery,
+    images: combinedImages,
     shortDescription,
     fullDescription,
     problem: (doc.problem || "").trim(),
@@ -129,25 +160,12 @@ export function normalizeProject(doc: RawProjectDoc): ProjectItem {
     role: (doc.role || "Lead Engineer").trim(),
     date: (doc.date || "").trim(),
     isFeatured: typeof doc.isFeatured === "boolean" ? doc.isFeatured : true,
-    githubUrl: (doc.githubUrl || "").trim(),
-    liveDemoUrl: (doc.liveDemoUrl || doc.liveUrl || "").trim(),
-    videoUrl: (doc.videoUrl || "").trim(),
+    links: { github, liveDemo, video },
+    githubUrl: github,
+    liveDemoUrl: liveDemo,
+    videoUrl: video,
     order: typeof doc.order === "number" ? doc.order : 0,
     createdAt,
     updatedAt,
   };
-}
-
-export function buildFullDescription(
-  fullDescription: string,
-  problem: string,
-  solution: string,
-  result: string
-): string {
-  if (fullDescription.trim()) return fullDescription.trim();
-  const parts: string[] = [];
-  if (problem.trim()) parts.push(`Problem:\n${problem.trim()}`);
-  if (solution.trim()) parts.push(`Solution:\n${solution.trim()}`);
-  if (result.trim()) parts.push(`Result:\n${result.trim()}`);
-  return parts.join("\n\n");
 }

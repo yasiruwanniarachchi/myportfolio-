@@ -11,10 +11,18 @@ export const PROJECT_CATEGORIES: readonly ProjectCategory[] = [
   "Software & AI",
 ] as const;
 
+export interface ProjectLinks {
+  github: string;
+  liveDemo: string;
+  video: string;
+}
+
 export interface ProjectItem {
   _id: string;
   title: string;
   category: ProjectCategory | string;
+  thumbnail: string;
+  gallery: string[];
   images: string[];
   shortDescription: string;
   fullDescription: string;
@@ -25,6 +33,7 @@ export interface ProjectItem {
   role: string;
   date: string;
   isFeatured: boolean;
+  links: ProjectLinks;
   githubUrl: string;
   liveDemoUrl: string;
   videoUrl: string;

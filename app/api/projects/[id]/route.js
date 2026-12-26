@@ -7,11 +7,7 @@ import {
   deleteCloudinaryImageByUrl,
   uploadImageBuffer,
 } from "@/lib/cloudinary";
-import {
-  buildFullDescription,
-  normalizeImages,
-  normalizeProject,
-} from "@/lib/normalizeProject";
+import { normalizeImages, normalizeProject } from "@/lib/normalizeProject";
 import { revalidatePortfolioPaths } from "@/lib/cmsRouteFactory";
 
 function parseListField(raw) {
@@ -84,7 +80,7 @@ export async function GET(_request, { params }) {
   }
 }
 
-// ─── PUT: Authenticated update of project & multi-photo order/edits ──────────
+// ─── PUT / PATCH: Authenticated update of project ────────────────────────────
 export async function PUT(request, { params }) {
   try {
     const session = await getAdminSession();
@@ -119,14 +115,19 @@ export async function PUT(request, { params }) {
       );
     }
 
-    const previousImages = normalizeImages(
-      existingDoc.images,
-      existingDoc.imageUrl
+    const prevNormalized = normalizeProject(existingDoc);
+    const previousUrls = Array.from(
+      new Set(
+        [
+          prevNormalized.thumbnail,
+          ...prevNormalized.gallery,
+          ...normalizeImages(existingDoc.images, existingDoc.imageUrl),
+        ].filter(Boolean)
+      )
     );
 
     const contentType = request.headers.get("content-type") || "";
-    let updateFields = {};
-    let finalImages = previousImages;
+    let updateFields;
 
     if (contentType.includes("multipart/form-data")) {
       const formData = await request.formData();
@@ -134,104 +135,55 @@ export async function PUT(request, { params }) {
       const title = String(formData.get("title") || "").trim();
       const category = String(formData.get("category") || "").trim();
       const shortDescription = String(
-        formData.get("shortDescription") || formData.get("description") || ""
+        formData.get("shortDescription") || ""
+      ).trim();
+      const fullDescription = String(
+        formData.get("fullDescription") || ""
       ).trim();
       const problem = String(formData.get("problem") || "").trim();
       const solution = String(formData.get("solution") || "").trim();
       const result = String(formData.get("result") || "").trim();
-      const fullDescriptionRaw = String(
-        formData.get("fullDescription") || ""
-      ).trim();
-      const fullDescription = buildFullDescription(
-        fullDescriptionRaw,
-        problem,
-        solution,
-        result
-      );
       const techStack = parseListField(formData.get("techStack"));
       const role = String(formData.get("role") || "Lead Engineer").trim();
       const date = String(formData.get("date") || "").trim();
       const isFeatured = parseBooleanField(formData.get("isFeatured"), true);
-      const githubUrl = String(formData.get("githubUrl") || "").trim();
-      const liveDemoUrl = String(formData.get("liveDemoUrl") || "").trim();
-      const videoUrl = String(formData.get("videoUrl") || "").trim();
 
-      if (!title || !category || !shortDescription) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: "Title, category, and short description are required.",
-          },
-          { status: 400 }
-        );
+      const github = String(
+        formData.get("github") || formData.get("githubUrl") || ""
+      ).trim();
+      const liveDemo = String(
+        formData.get("liveDemo") || formData.get("liveDemoUrl") || ""
+      ).trim();
+      const video = String(
+        formData.get("video") || formData.get("videoUrl") || ""
+      ).trim();
+
+      let thumbnail = prevNormalized.thumbnail;
+      const thumbEntry = formData.get("thumbnail");
+      if (thumbEntry && typeof thumbEntry.arrayBuffer === "function" && thumbEntry.size > 0) {
+        const buffer = Buffer.from(await thumbEntry.arrayBuffer());
+        const uploaded = await uploadImageBuffer(buffer, "portfolio-projects");
+        thumbnail = uploaded?.secure_url || "";
+      } else if (typeof thumbEntry === "string") {
+        thumbnail = thumbEntry.trim();
       }
 
-      if (!PROJECT_CATEGORY_ENUM.includes(category)) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: `Invalid category. Must be one of: ${PROJECT_CATEGORY_ENUM.join(", ")}`,
-          },
-          { status: 400 }
-        );
-      }
-
-      // Upload any new images
-      const newImageFiles = formData
-        .getAll("newImages")
+      const gallery = parseListField(formData.get("galleryUrls"));
+      const newGalleryFiles = formData
+        .getAll("newGallery")
         .filter((f) => f && typeof f.arrayBuffer === "function" && f.size > 0);
-
-      const uploadedNewUrls = [];
-      for (const file of newImageFiles) {
-        const arrayBuffer = await file.arrayBuffer();
-        const buffer = Buffer.from(arrayBuffer);
-        const uploadResult = await uploadImageBuffer(buffer);
-        if (uploadResult?.secure_url) {
-          uploadedNewUrls.push(uploadResult.secure_url);
-        }
-      }
-
-      // Assemble ordered final images array using imagePlan if provided
-      const imagePlanRaw = formData.get("imagePlan");
-      if (imagePlanRaw) {
-        try {
-          const plan = JSON.parse(String(imagePlanRaw));
-          if (Array.isArray(plan)) {
-            const ordered = [];
-            for (const token of plan) {
-              if (typeof token !== "string") continue;
-              if (token.startsWith("url:")) {
-                const url = token.slice(4).trim();
-                if (url) ordered.push(url);
-              } else if (token.startsWith("file:")) {
-                const idx = Number(token.slice(5));
-                if (!Number.isNaN(idx) && uploadedNewUrls[idx]) {
-                  ordered.push(uploadedNewUrls[idx]);
-                }
-              }
-            }
-            finalImages = ordered;
-          }
-        } catch {
-          const kept = parseListField(formData.get("existingImages"));
-          finalImages = [...kept, ...uploadedNewUrls];
-        }
-      } else {
-        const kept = parseListField(formData.get("existingImages"));
-        finalImages = [...kept, ...uploadedNewUrls];
-      }
-
-      if (finalImages.length === 0) {
-        return NextResponse.json(
-          { success: false, error: "Project must keep at least one image." },
-          { status: 400 }
-        );
+      for (const file of newGalleryFiles) {
+        const buffer = Buffer.from(await file.arrayBuffer());
+        const uploaded = await uploadImageBuffer(buffer, "portfolio-projects");
+        if (uploaded?.secure_url) gallery.push(uploaded.secure_url);
       }
 
       updateFields = {
         title,
         category,
-        images: finalImages,
+        thumbnail,
+        gallery,
+        images: Array.from(new Set([thumbnail, ...gallery].filter(Boolean))),
         shortDescription,
         fullDescription,
         problem,
@@ -241,70 +193,106 @@ export async function PUT(request, { params }) {
         role,
         date,
         isFeatured,
-        githubUrl,
-        liveDemoUrl,
-        videoUrl,
+        links: { github, liveDemo, video },
+        githubUrl: github,
+        liveDemoUrl: liveDemo,
+        videoUrl: video,
       };
     } else {
       const body = await request.json();
-      const category = String(body.category || existingDoc.category || "").trim();
-      if (!PROJECT_CATEGORY_ENUM.includes(category)) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: `Invalid category. Must be one of: ${PROJECT_CATEGORY_ENUM.join(", ")}`,
-          },
-          { status: 400 }
-        );
-      }
 
-      finalImages = Array.isArray(body.images)
-        ? body.images.map((u) => String(u).trim()).filter(Boolean)
-        : previousImages;
-
-      if (finalImages.length === 0) {
-        return NextResponse.json(
-          { success: false, error: "Project must keep at least one image." },
-          { status: 400 }
-        );
-      }
-
-      const problem = String(body.problem ?? existingDoc.problem ?? "").trim();
-      const solution = String(body.solution ?? existingDoc.solution ?? "").trim();
-      const result = String(body.result ?? existingDoc.result ?? "").trim();
-      const fullDescription = buildFullDescription(
-        String(body.fullDescription ?? existingDoc.fullDescription ?? ""),
-        problem,
-        solution,
-        result
+      const title = String(body.title ?? prevNormalized.title).trim();
+      const category = String(body.category ?? prevNormalized.category).trim();
+      const thumbnail = String(
+        body.thumbnail ?? prevNormalized.thumbnail
+      ).trim();
+      const gallery =
+        body.gallery !== undefined
+          ? parseListField(body.gallery)
+          : prevNormalized.gallery;
+      const shortDescription = String(
+        body.shortDescription ?? prevNormalized.shortDescription
+      ).trim();
+      const fullDescription = String(
+        body.fullDescription ?? prevNormalized.fullDescription
+      ).trim();
+      const problem = String(body.problem ?? prevNormalized.problem).trim();
+      const solution = String(body.solution ?? prevNormalized.solution).trim();
+      const result = String(body.result ?? prevNormalized.result).trim();
+      const techStack =
+        body.techStack !== undefined
+          ? parseListField(body.techStack)
+          : prevNormalized.techStack;
+      const role = String(body.role ?? prevNormalized.role).trim();
+      const date = String(body.date ?? prevNormalized.date).trim();
+      const isFeatured = parseBooleanField(
+        body.isFeatured,
+        prevNormalized.isFeatured
       );
 
+      const github = String(
+        body.links?.github ?? body.githubUrl ?? prevNormalized.links.github
+      ).trim();
+      const liveDemo = String(
+        body.links?.liveDemo ??
+          body.liveDemoUrl ??
+          prevNormalized.links.liveDemo
+      ).trim();
+      const video = String(
+        body.links?.video ?? body.videoUrl ?? prevNormalized.links.video
+      ).trim();
+
       updateFields = {
-        title: String(body.title ?? existingDoc.title ?? "").trim(),
+        title,
         category,
-        images: finalImages,
-        shortDescription: String(
-          body.shortDescription ?? existingDoc.shortDescription ?? ""
-        ).trim(),
+        thumbnail,
+        gallery,
+        images: Array.from(new Set([thumbnail, ...gallery].filter(Boolean))),
+        shortDescription,
         fullDescription,
         problem,
         solution,
         result,
-        techStack: parseListField(body.techStack ?? existingDoc.techStack),
-        role: String(body.role ?? existingDoc.role ?? "Lead Engineer").trim(),
-        date: String(body.date ?? existingDoc.date ?? "").trim(),
-        isFeatured: parseBooleanField(
-          body.isFeatured,
-          typeof existingDoc.isFeatured === "boolean"
-            ? existingDoc.isFeatured
-            : true
-        ),
-        githubUrl: String(body.githubUrl ?? existingDoc.githubUrl ?? "").trim(),
-        liveDemoUrl: String(
-          body.liveDemoUrl ?? existingDoc.liveDemoUrl ?? ""
-        ).trim(),
-        videoUrl: String(body.videoUrl ?? existingDoc.videoUrl ?? "").trim(),
+        techStack,
+        role,
+        date,
+        isFeatured,
+        links: { github, liveDemo, video },
+        githubUrl: github,
+        liveDemoUrl: liveDemo,
+        videoUrl: video,
       };
+    }
+
+    if (
+      !updateFields.title ||
+      !updateFields.category ||
+      !updateFields.shortDescription
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Title, category, and short description are required.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!PROJECT_CATEGORY_ENUM.includes(updateFields.category)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Invalid category. Must be one of: ${PROJECT_CATEGORY_ENUM.join(", ")}`,
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!updateFields.thumbnail) {
+      return NextResponse.json(
+        { success: false, error: "Thumbnail image is required." },
+        { status: 400 }
+      );
     }
 
     const updated = await Project.findByIdAndUpdate(
@@ -313,13 +301,11 @@ export async function PUT(request, { params }) {
       { new: true, runValidators: true }
     ).lean();
 
-    // Best-effort cleanup of removed Cloudinary images
-    const removedImages = previousImages.filter(
-      (url) => !finalImages.includes(url)
-    );
-    if (removedImages.length > 0) {
+    const keptUrls = new Set(updateFields.images);
+    const removedUrls = previousUrls.filter((url) => !keptUrls.has(url));
+    if (removedUrls.length > 0) {
       await Promise.allSettled(
-        removedImages.map((url) => deleteCloudinaryImageByUrl(url))
+        removedUrls.map((url) => deleteCloudinaryImageByUrl(url))
       );
     }
 
@@ -382,8 +368,16 @@ export async function DELETE(_request, { params }) {
       );
     }
 
-    // Best-effort cleanup of associated Cloudinary images
-    const imagesToDelete = normalizeImages(deleted.images, deleted.imageUrl);
+    const norm = normalizeProject(deleted);
+    const imagesToDelete = Array.from(
+      new Set(
+        [
+          norm.thumbnail,
+          ...norm.gallery,
+          ...normalizeImages(deleted.images, deleted.imageUrl),
+        ].filter(Boolean)
+      )
+    );
     if (imagesToDelete.length > 0) {
       await Promise.allSettled(
         imagesToDelete.map((url) => deleteCloudinaryImageByUrl(url))

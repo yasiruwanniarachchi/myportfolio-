@@ -3,10 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
-import {
-  PROJECT_CATEGORIES,
-  type ProjectItem,
-} from "@/src/types/cms";
+import { PROJECT_CATEGORIES, type ProjectItem } from "@/src/types/cms";
 
 const GRAD = "linear-gradient(135deg, #3b82f6, #6366f1)";
 const GRAD_TEXT: React.CSSProperties = {
@@ -22,39 +19,108 @@ const CARD_STYLE: React.CSSProperties = {
 
 const FILTER_TABS = ["All", ...PROJECT_CATEGORIES] as const;
 
-// ─── Project Case Study Modal (Multi-Photo Slider + Problem → Solution → Result)
+// ─── Formatted Workflow / Full Description Renderer ──────────────────────────
 
-function ProjectCaseStudyModal({
+function FormattedWorkflow({ text }: { text: string }) {
+  const blocks = text.split(/\n{2,}/).filter((b) => b.trim().length > 0);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {blocks.map((block, bIdx) => {
+        const lines = block
+          .split(/\r?\n/)
+          .map((l) => l.trimEnd())
+          .filter((l) => l.trim().length > 0);
+
+        const isBulletBlock =
+          lines.length > 0 &&
+          lines.every((l) => /^([-•*]|\d+[.)])\s+/.test(l.trim()));
+
+        if (isBulletBlock) {
+          return (
+            <ul
+              key={bIdx}
+              style={{
+                margin: 0,
+                paddingLeft: 20,
+                display: "flex",
+                flexDirection: "column",
+                gap: 7,
+                fontSize: 15,
+                lineHeight: 1.75,
+                color: "#cbd5e1",
+              }}
+            >
+              {lines.map((line, lIdx) => (
+                <li key={lIdx}>
+                  {line.trim().replace(/^([-•*]|\d+[.)])\s+/, "")}
+                </li>
+              ))}
+            </ul>
+          );
+        }
+
+        return (
+          <p
+            key={bIdx}
+            style={{
+              margin: 0,
+              fontSize: 15,
+              lineHeight: 1.8,
+              color: "#cbd5e1",
+              whiteSpace: "pre-line",
+            }}
+          >
+            {block.trim()}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── Project Detail Modal ────────────────────────────────────────────────────
+
+function ProjectDetailModal({
   project,
   onClose,
 }: {
   project: ProjectItem;
   onClose: () => void;
 }) {
-  const images =
-    Array.isArray(project.images) && project.images.length > 0
-      ? project.images
-      : [];
+  // Use `gallery` images; fallback gracefully to `thumbnail` if gallery is empty
+  const slides =
+    Array.isArray(project.gallery) && project.gallery.length > 0
+      ? project.gallery
+      : project.thumbnail
+      ? [project.thumbnail]
+      : project.images || [];
+
   const [activeIdx, setActiveIdx] = useState(0);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      if (images.length > 1) {
+      if (slides.length > 1) {
         if (e.key === "ArrowLeft") {
-          setActiveIdx((prev) => (prev > 0 ? prev - 1 : images.length - 1));
+          setActiveIdx((prev) => (prev > 0 ? prev - 1 : slides.length - 1));
         } else if (e.key === "ArrowRight") {
-          setActiveIdx((prev) => (prev < images.length - 1 ? prev + 1 : 0));
+          setActiveIdx((prev) => (prev < slides.length - 1 ? prev + 1 : 0));
         }
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [images.length, onClose]);
+  }, [slides.length, onClose]);
 
-  const hasStructuredCaseStudy = Boolean(
+  const hasCaseStudy = Boolean(
     project.problem || project.solution || project.result
   );
+
+  const githubHref = project.links?.github || project.githubUrl || "";
+  const liveDemoHref = project.links?.liveDemo || project.liveDemoUrl || "";
+  const videoHref = project.links?.video || project.videoUrl || "";
+  const hasAnyLink = Boolean(githubHref || liveDemoHref || videoHref);
 
   return (
     <AnimatePresence>
@@ -84,7 +150,7 @@ function ProjectCaseStudyModal({
           onClick={(e) => e.stopPropagation()}
           style={{
             width: "100%",
-            maxWidth: 900,
+            maxWidth: 920,
             maxHeight: "92vh",
             background: "#0f172a",
             border: "1px solid rgba(59, 130, 246, 0.42)",
@@ -123,8 +189,8 @@ function ProjectCaseStudyModal({
             ✕
           </button>
 
-          {/* Interactive Multi-Photo Image Slider */}
-          {images.length > 0 && (
+          {/* 1. Image Gallery Carousel */}
+          {slides.length > 0 && (
             <div
               style={{
                 position: "relative",
@@ -137,7 +203,7 @@ function ProjectCaseStudyModal({
                 style={{
                   position: "relative",
                   width: "100%",
-                  height: "clamp(240px, 44vh, 450px)",
+                  height: "clamp(240px, 46vh, 460px)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -145,8 +211,8 @@ function ProjectCaseStudyModal({
                 }}
               >
                 <img
-                  src={images[activeIdx] || images[0]}
-                  alt={`${project.title} - Photo ${activeIdx + 1}`}
+                  src={slides[activeIdx] || slides[0]}
+                  alt={`${project.title} - Slide ${activeIdx + 1}`}
                   style={{
                     width: "100%",
                     height: "100%",
@@ -155,13 +221,13 @@ function ProjectCaseStudyModal({
                   }}
                 />
 
-                {images.length > 1 && (
+                {slides.length > 1 && (
                   <>
                     <button
                       type="button"
-                      aria-label="Previous image"
+                      aria-label="Previous slide"
                       onClick={() =>
-                        setActiveIdx((p) => (p > 0 ? p - 1 : images.length - 1))
+                        setActiveIdx((p) => (p > 0 ? p - 1 : slides.length - 1))
                       }
                       style={{
                         position: "absolute",
@@ -171,7 +237,7 @@ function ProjectCaseStudyModal({
                         width: 42,
                         height: 42,
                         borderRadius: "50%",
-                        background: "rgba(15, 23, 42, 0.86)",
+                        background: "rgba(15, 23, 42, 0.88)",
                         border: "1px solid rgba(59, 130, 246, 0.45)",
                         color: "#ffffff",
                         fontSize: 18,
@@ -185,9 +251,9 @@ function ProjectCaseStudyModal({
                     </button>
                     <button
                       type="button"
-                      aria-label="Next image"
+                      aria-label="Next slide"
                       onClick={() =>
-                        setActiveIdx((p) => (p < images.length - 1 ? p + 1 : 0))
+                        setActiveIdx((p) => (p < slides.length - 1 ? p + 1 : 0))
                       }
                       style={{
                         position: "absolute",
@@ -197,7 +263,7 @@ function ProjectCaseStudyModal({
                         width: 42,
                         height: 42,
                         borderRadius: "50%",
-                        background: "rgba(15, 23, 42, 0.86)",
+                        background: "rgba(15, 23, 42, 0.88)",
                         border: "1px solid rgba(59, 130, 246, 0.45)",
                         color: "#ffffff",
                         fontSize: 18,
@@ -212,73 +278,69 @@ function ProjectCaseStudyModal({
                   </>
                 )}
 
+                {/* Subtle Counter */}
                 <div
                   style={{
                     position: "absolute",
                     bottom: 12,
-                    left: 14,
+                    right: 14,
                     background: "rgba(11, 17, 32, 0.88)",
                     border: "1px solid rgba(59, 130, 246, 0.35)",
                     borderRadius: 999,
                     padding: "4px 12px",
                     fontSize: 12,
                     fontWeight: 700,
-                    color: "#60a5fa",
+                    color: "#93c5fd",
                   }}
                 >
-                  📸 {activeIdx + 1} / {images.length}
+                  {activeIdx + 1} / {slides.length}
                 </div>
               </div>
 
-              {/* Thumbnail Strip */}
-              {images.length > 1 && (
+              {/* Dot Indicators */}
+              {slides.length > 1 && (
                 <div
                   style={{
                     display: "flex",
-                    gap: 10,
-                    padding: "12px 18px",
-                    overflowX: "auto",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 8,
+                    padding: "12px 16px",
                     background: "rgba(11, 17, 32, 0.96)",
                     borderTop: "1px solid rgba(30, 58, 95, 0.45)",
                   }}
                 >
-                  {images.map((url, idx) => (
-                    <button
-                      key={url + idx}
-                      type="button"
-                      onClick={() => setActiveIdx(idx)}
-                      style={{
-                        position: "relative",
-                        width: 74,
-                        height: 52,
-                        borderRadius: 10,
-                        overflow: "hidden",
-                        border:
-                          idx === activeIdx
-                            ? "2px solid #3b82f6"
-                            : "1px solid rgba(255, 255, 255, 0.16)",
-                        padding: 0,
-                        cursor: "pointer",
-                        flexShrink: 0,
-                        background: "#0b1120",
-                        opacity: idx === activeIdx ? 1 : 0.62,
-                      }}
-                    >
-                      <img
-                        src={url}
-                        alt={`Thumbnail ${idx + 1}`}
-                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  {slides.map((_, idx) => {
+                    const isActive = idx === activeIdx;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        aria-label={`Go to slide ${idx + 1}`}
+                        onClick={() => setActiveIdx(idx)}
+                        style={{
+                          width: isActive ? 24 : 8,
+                          height: 8,
+                          borderRadius: 999,
+                          border: "none",
+                          padding: 0,
+                          cursor: "pointer",
+                          background: isActive
+                            ? "#3b82f6"
+                            : "rgba(148, 163, 184, 0.35)",
+                          transition: "all 0.22s ease",
+                        }}
                       />
-                    </button>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
           )}
 
-          {/* Case Study Body */}
+          {/* Content Container */}
           <div style={{ padding: "clamp(22px, 3.5vw, 34px)" }}>
-            {/* Metadata Row: Category, Role, Date */}
+            {/* 2. Project Header */}
             <div
               style={{
                 display: "flex",
@@ -337,7 +399,6 @@ function ProjectCaseStudyModal({
               )}
             </div>
 
-            {/* Title */}
             <h2
               style={{
                 fontSize: "clamp(22px, 3.8vw, 32px)",
@@ -350,9 +411,15 @@ function ProjectCaseStudyModal({
               {project.title}
             </h2>
 
-            {/* Full Tech Stack Badges */}
             {project.techStack && project.techStack.length > 0 && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 22 }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: 8,
+                  marginBottom: 24,
+                }}
+              >
                 {project.techStack.map((tech) => (
                   <span
                     key={tech}
@@ -372,29 +439,62 @@ function ProjectCaseStudyModal({
               </div>
             )}
 
-            {/* Short Summary */}
-            <div
-              style={{
-                background: "rgba(11, 17, 32, 0.72)",
-                borderLeft: "3px solid #3b82f6",
-                borderRadius: "0 14px 14px 0",
-                padding: "14px 18px",
-                marginBottom: 24,
-              }}
-            >
-              <p style={{ margin: 0, fontSize: 15, color: "#cbd5e1", lineHeight: 1.7 }}>
-                {project.shortDescription}
-              </p>
-            </div>
+            {/* 3. Full Description & Workflow */}
+            {project.fullDescription ? (
+              <div
+                style={{
+                  background: "rgba(11, 17, 32, 0.65)",
+                  border: "1px solid rgba(30, 58, 95, 0.65)",
+                  borderRadius: 18,
+                  padding: "20px 22px",
+                  marginBottom: hasCaseStudy ? 22 : 26,
+                }}
+              >
+                <p
+                  style={{
+                    margin: "0 0 12px",
+                    fontSize: 11.5,
+                    fontWeight: 800,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.1em",
+                    color: "#60a5fa",
+                  }}
+                >
+                  Project Overview &amp; Workflow
+                </p>
+                <FormattedWorkflow text={project.fullDescription} />
+              </div>
+            ) : (
+              <div
+                style={{
+                  background: "rgba(11, 17, 32, 0.72)",
+                  borderLeft: "3px solid #3b82f6",
+                  borderRadius: "0 14px 14px 0",
+                  padding: "14px 18px",
+                  marginBottom: hasCaseStudy ? 22 : 26,
+                }}
+              >
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 15,
+                    color: "#cbd5e1",
+                    lineHeight: 1.7,
+                  }}
+                >
+                  {project.shortDescription}
+                </p>
+              </div>
+            )}
 
-            {/* Problem → Solution → Result Breakdown */}
-            {hasStructuredCaseStudy ? (
+            {/* Optional Problem → Solution → Result Case Study Blocks */}
+            {hasCaseStudy && (
               <div
                 style={{
                   display: "grid",
                   gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
                   gap: 14,
-                  marginBottom: project.fullDescription ? 22 : 28,
+                  marginBottom: 26,
                 }}
               >
                 {project.problem && (
@@ -502,137 +602,92 @@ function ProjectCaseStudyModal({
                   </div>
                 )}
               </div>
-            ) : null}
-
-            {/* Additional Technical Writeup (or fallback when only fullDescription exists) */}
-            {project.fullDescription && !hasStructuredCaseStudy && (
-              <div style={{ marginBottom: 28 }}>
-                <h3
-                  style={{
-                    fontSize: 16,
-                    fontWeight: 800,
-                    color: "#ffffff",
-                    margin: "0 0 10px",
-                  }}
-                >
-                  Engineering Breakdown
-                </h3>
-                <div
-                  style={{
-                    fontSize: 15,
-                    lineHeight: 1.8,
-                    color: "#94a3b8",
-                    whiteSpace: "pre-line",
-                  }}
-                >
-                  {project.fullDescription}
-                </div>
-              </div>
             )}
 
-            {/* Action Buttons (GitHub, Live Demo, Video Demo only if URL exists) */}
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: 12,
-                paddingTop: 20,
-                borderTop: "1px solid rgba(30, 58, 95, 0.55)",
-              }}
-            >
-              {project.githubUrl && (
-                <a
-                  href={project.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    background: "rgba(11, 17, 32, 0.85)",
-                    border: "1px solid rgba(255, 255, 255, 0.22)",
-                    color: "#f1f5f9",
-                    fontWeight: 600,
-                    fontSize: 14,
-                    padding: "11px 20px",
-                    borderRadius: 12,
-                    textDecoration: "none",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                  }}
-                >
-                  <span>GitHub</span>
-                  <span>↗</span>
-                </a>
-              )}
-
-              {project.liveDemoUrl && (
-                <a
-                  href={project.liveDemoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    background: GRAD,
-                    color: "#ffffff",
-                    fontWeight: 700,
-                    fontSize: 14,
-                    padding: "11px 22px",
-                    borderRadius: 12,
-                    textDecoration: "none",
-                    boxShadow: "0 6px 20px rgba(59, 130, 246, 0.35)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                  }}
-                >
-                  <span>Live Demo</span>
-                  <span>↗</span>
-                </a>
-              )}
-
-              {project.videoUrl && (
-                <a
-                  href={project.videoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    background: "rgba(239, 68, 68, 0.14)",
-                    border: "1px solid rgba(239, 68, 68, 0.4)",
-                    color: "#fca5a5",
-                    fontWeight: 600,
-                    fontSize: 14,
-                    padding: "11px 20px",
-                    borderRadius: 12,
-                    textDecoration: "none",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                  }}
-                >
-                  <span>▶ Video Demo</span>
-                  <span>↗</span>
-                </a>
-              )}
-
-              <a
-                href="#contact"
-                onClick={onClose}
+            {/* 4. Action Links Bar (Bottom — only render links that exist) */}
+            {hasAnyLink && (
+              <div
                 style={{
-                  background: "rgba(59, 130, 246, 0.12)",
-                  border: "1px solid rgba(59, 130, 246, 0.4)",
-                  color: "#93c5fd",
-                  fontWeight: 600,
-                  fontSize: 14,
-                  padding: "11px 20px",
-                  borderRadius: 12,
-                  textDecoration: "none",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 8,
-                  marginLeft: "auto",
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: 12,
+                  paddingTop: 20,
+                  borderTop: "1px solid rgba(30, 58, 95, 0.55)",
                 }}
               >
-                <span>Discuss Similar Build</span>
-              </a>
-            </div>
+                {githubHref && (
+                  <a
+                    href={githubHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      background: "rgba(11, 17, 32, 0.9)",
+                      border: "1px solid rgba(255, 255, 255, 0.24)",
+                      color: "#f1f5f9",
+                      fontWeight: 700,
+                      fontSize: 14,
+                      padding: "11px 22px",
+                      borderRadius: 12,
+                      textDecoration: "none",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                    }}
+                  >
+                    <span>GitHub Code</span>
+                    <span>↗</span>
+                  </a>
+                )}
+
+                {liveDemoHref && (
+                  <a
+                    href={liveDemoHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      background: GRAD,
+                      color: "#ffffff",
+                      fontWeight: 700,
+                      fontSize: 14,
+                      padding: "11px 22px",
+                      borderRadius: 12,
+                      textDecoration: "none",
+                      boxShadow: "0 6px 20px rgba(59, 130, 246, 0.35)",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                    }}
+                  >
+                    <span>Live Demo</span>
+                    <span>↗</span>
+                  </a>
+                )}
+
+                {videoHref && (
+                  <a
+                    href={videoHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      background: "rgba(239, 68, 68, 0.14)",
+                      border: "1px solid rgba(239, 68, 68, 0.42)",
+                      color: "#fca5a5",
+                      fontWeight: 700,
+                      fontSize: 14,
+                      padding: "11px 22px",
+                      borderRadius: 12,
+                      textDecoration: "none",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                    }}
+                  >
+                    <span>▶ Watch Video</span>
+                    <span>↗</span>
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         </motion.div>
       </motion.div>
@@ -640,7 +695,7 @@ function ProjectCaseStudyModal({
   );
 }
 
-// ─── Project Card ────────────────────────────────────────────────────────────
+// ─── Project Card (Clean Thumbnail + Short Description only) ─────────────────
 
 function ProjectCard({
   project,
@@ -649,8 +704,7 @@ function ProjectCard({
   project: ProjectItem;
   onSelect: (project: ProjectItem) => void;
 }) {
-  const coverUrl = project.images?.[0] || "";
-  const photoCount = project.images?.length || 0;
+  const coverUrl = project.thumbnail || project.images?.[0] || "";
   const visibleStack = (project.techStack || []).slice(0, 4);
   const extraCount = Math.max(0, (project.techStack?.length || 0) - 4);
 
@@ -674,7 +728,7 @@ function ProjectCard({
         position: "relative",
       }}
     >
-      {/* Cover Photo (images[0]) */}
+      {/* Thumbnail Cover Image */}
       <div
         style={{
           position: "relative",
@@ -727,26 +781,6 @@ function ProjectCard({
         >
           {project.category}
         </span>
-
-        {/* Multi-Photo Pill */}
-        {photoCount > 1 && (
-          <span
-            style={{
-              position: "absolute",
-              top: 14,
-              right: 14,
-              background: "rgba(11, 17, 32, 0.86)",
-              border: "1px solid rgba(255, 255, 255, 0.2)",
-              borderRadius: 999,
-              padding: "4px 10px",
-              fontSize: 11,
-              fontWeight: 700,
-              color: "#ffffff",
-            }}
-          >
-            🖼️ {photoCount}
-          </span>
-        )}
       </div>
 
       {/* Card Body */}
@@ -834,7 +868,7 @@ function ProjectCard({
             borderTop: "1px solid rgba(30, 58, 95, 0.45)",
           }}
         >
-          <span>Inspect Case Study</span>
+          <span>View Project Details</span>
           <span>→</span>
         </div>
       </div>
@@ -909,7 +943,7 @@ export function ProjectsSection({
           >
             Hardware-to-cloud builds across IoT, custom PCB engineering, combat
             robotics, 3D CAD, and full-stack systems. Select any project to open
-            the full gallery and technical breakdown.
+            the gallery, workflow, and technical details.
           </p>
         </motion.div>
 
@@ -967,7 +1001,7 @@ export function ProjectsSection({
           })}
         </motion.div>
 
-        {/* Loading / Public Neutral Empty State / Grid */}
+        {/* Loading / Empty State / Grid */}
         {loading ? (
           <div
             style={{
@@ -1027,7 +1061,14 @@ export function ProjectsSection({
               margin: "0 auto",
             }}
           >
-            <p style={{ fontSize: 16, fontWeight: 700, color: "#cbd5e1", margin: "0 0 6px" }}>
+            <p
+              style={{
+                fontSize: 16,
+                fontWeight: 700,
+                color: "#cbd5e1",
+                margin: "0 0 6px",
+              }}
+            >
               No projects in &ldquo;{activeFilter}&rdquo; yet.
             </p>
             <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
@@ -1056,7 +1097,7 @@ export function ProjectsSection({
         )}
 
         {selectedProject && (
-          <ProjectCaseStudyModal
+          <ProjectDetailModal
             project={selectedProject}
             onClose={() => setSelectedProject(null)}
           />

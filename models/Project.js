@@ -7,6 +7,15 @@ export const PROJECT_CATEGORY_ENUM = [
   "Software & AI",
 ];
 
+const ProjectLinksSchema = new mongoose.Schema(
+  {
+    github: { type: String, default: "", trim: true },
+    liveDemo: { type: String, default: "", trim: true },
+    video: { type: String, default: "", trim: true },
+  },
+  { _id: false }
+);
+
 const ProjectSchema = new mongoose.Schema(
   {
     title: {
@@ -24,13 +33,18 @@ const ProjectSchema = new mongoose.Schema(
           "Category must be one of: IoT & Embedded, PCB & Hardware, Robotics & 3D, Software & AI",
       },
     },
+    thumbnail: {
+      type: String,
+      required: [true, "Thumbnail image is required"],
+      trim: true,
+    },
+    gallery: {
+      type: [String],
+      default: [],
+    },
     images: {
       type: [String],
       default: [],
-      validate: {
-        validator: (arr) => Array.isArray(arr) && arr.length > 0,
-        message: "At least one project image is required",
-      },
     },
     shortDescription: {
       type: String,
@@ -78,6 +92,11 @@ const ProjectSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    links: {
+      type: ProjectLinksSchema,
+      default: () => ({ github: "", liveDemo: "", video: "" }),
+    },
+    // Legacy flat link fields kept synced for backward compatibility
     githubUrl: {
       type: String,
       default: "",
@@ -104,7 +123,10 @@ const ProjectSchema = new mongoose.Schema(
   }
 );
 
-const Project =
-  mongoose.models.Project || mongoose.model("Project", ProjectSchema);
+if (mongoose.models.Project) {
+  delete mongoose.models.Project;
+}
+
+const Project = mongoose.model("Project", ProjectSchema);
 
 export default Project;

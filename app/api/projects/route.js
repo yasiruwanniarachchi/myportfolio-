@@ -4,7 +4,7 @@ import connectDB from "@/lib/mongodb";
 import Project, { PROJECT_CATEGORY_ENUM } from "@/models/Project";
 import { getAdminSession } from "@/lib/auth";
 import { uploadImageBuffer } from "@/lib/cloudinary";
-import { buildFullDescription, normalizeProject } from "@/lib/normalizeProject";
+import { normalizeProject } from "@/lib/normalizeProject";
 import { revalidatePortfolioPaths } from "@/lib/cmsRouteFactory";
 
 function parseListField(raw) {
@@ -55,7 +55,7 @@ export async function GET() {
   }
 }
 
-// ─── POST: Authenticated creation of a project with multi-photo Cloudinary upload ─
+// ─── POST: Authenticated creation (supports JSON URLs and multipart/form-data) ─
 export async function POST(request) {
   try {
     const session = await getAdminSession();
@@ -74,38 +74,141 @@ export async function POST(request) {
       );
     }
 
-    const formData = await request.formData();
+    const contentType = request.headers.get("content-type") || "";
+    let payload;
 
-    const title = String(formData.get("title") || "").trim();
-    const category = String(formData.get("category") || "").trim();
-    const shortDescription = String(
-      formData.get("shortDescription") || formData.get("description") || ""
-    ).trim();
-    const problem = String(formData.get("problem") || "").trim();
-    const solution = String(formData.get("solution") || "").trim();
-    const result = String(formData.get("result") || "").trim();
-    const fullDescriptionRaw = String(
-      formData.get("fullDescription") || formData.get("detailedDescription") || ""
-    ).trim();
-    const fullDescription = buildFullDescription(
-      fullDescriptionRaw,
-      problem,
-      solution,
-      result
-    );
-    const techStack = parseListField(
-      formData.get("techStack") || formData.get("tags")
-    );
-    const role = String(formData.get("role") || "Lead Engineer").trim();
-    const date = String(formData.get("date") || "").trim();
-    const isFeatured = parseBooleanField(formData.get("isFeatured"), true);
-    const githubUrl = String(formData.get("githubUrl") || "").trim();
-    const liveDemoUrl = String(
-      formData.get("liveDemoUrl") || formData.get("liveUrl") || ""
-    ).trim();
-    const videoUrl = String(formData.get("videoUrl") || "").trim();
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await request.formData();
 
-    if (!title || !category || !shortDescription) {
+      const title = String(formData.get("title") || "").trim();
+      const category = String(formData.get("category") || "").trim();
+      const shortDescription = String(
+        formData.get("shortDescription") || formData.get("description") || ""
+      ).trim();
+      const fullDescription = String(
+        formData.get("fullDescription") || ""
+      ).trim();
+      const problem = String(formData.get("problem") || "").trim();
+      const solution = String(formData.get("solution") || "").trim();
+      const result = String(formData.get("result") || "").trim();
+      const techStack = parseListField(
+        formData.get("techStack") || formData.get("tags")
+      );
+      const role = String(formData.get("role") || "Lead Engineer").trim();
+      const date = String(formData.get("date") || "").trim();
+      const isFeatured = parseBooleanField(formData.get("isFeatured"), true);
+
+      const github = String(
+        formData.get("github") || formData.get("githubUrl") || ""
+      ).trim();
+      const liveDemo = String(
+        formData.get("liveDemo") || formData.get("liveDemoUrl") || ""
+      ).trim();
+      const video = String(
+        formData.get("video") || formData.get("videoUrl") || ""
+      ).trim();
+
+      // Thumbnail: either File or string URL
+      let thumbnail = "";
+      const thumbEntry = formData.get("thumbnail");
+      if (thumbEntry && typeof thumbEntry.arrayBuffer === "function" && thumbEntry.size > 0) {
+        const buffer = Buffer.from(await thumbEntry.arrayBuffer());
+        const uploaded = await uploadImageBuffer(buffer, "portfolio-projects");
+        thumbnail = uploaded?.secure_url || "";
+      } else if (typeof thumbEntry === "string") {
+        thumbnail = thumbEntry.trim();
+      }
+
+      // Gallery: existing URLs + newly uploaded Files
+      const gallery = parseListField(formData.get("galleryUrls"));
+      const galleryFiles = formData
+        .getAll("gallery")
+        .concat(formData.getAll("images"))
+        .filter((f) => f && typeof f.arrayBuffer === "function" && f.size > 0);
+
+      for (const file of galleryFiles) {
+        const buffer = Buffer.from(await file.arrayBuffer());
+        const uploaded = await uploadImageBuffer(buffer, "portfolio-projects");
+        if (uploaded?.secure_url) {
+          gallery.push(uploaded.secure_url);
+        }
+      }
+
+      if (!thumbnail && gallery.length > 0) {
+        thumbnail = gallery[0];
+      }
+
+      payload = {
+        title,
+        category,
+        thumbnail,
+        gallery,
+        images: Array.from(new Set([thumbnail, ...gallery].filter(Boolean))),
+        shortDescription,
+        fullDescription,
+        problem,
+        solution,
+        result,
+        techStack,
+        role,
+        date,
+        isFeatured,
+        links: { github, liveDemo, video },
+        githubUrl: github,
+        liveDemoUrl: liveDemo,
+        videoUrl: video,
+      };
+    } else {
+      const body = await request.json();
+      const title = String(body.title || "").trim();
+      const category = String(body.category || "").trim();
+      const thumbnail = String(body.thumbnail || "").trim();
+      const gallery = parseListField(body.gallery);
+      const shortDescription = String(
+        body.shortDescription || body.description || ""
+      ).trim();
+      const fullDescription = String(body.fullDescription || "").trim();
+      const problem = String(body.problem || "").trim();
+      const solution = String(body.solution || "").trim();
+      const result = String(body.result || "").trim();
+      const techStack = parseListField(body.techStack);
+      const role = String(body.role || "Lead Engineer").trim();
+      const date = String(body.date || "").trim();
+      const isFeatured = parseBooleanField(body.isFeatured, true);
+
+      const github = String(
+        body.links?.github ?? body.githubUrl ?? ""
+      ).trim();
+      const liveDemo = String(
+        body.links?.liveDemo ?? body.liveDemoUrl ?? ""
+      ).trim();
+      const video = String(
+        body.links?.video ?? body.videoUrl ?? ""
+      ).trim();
+
+      payload = {
+        title,
+        category,
+        thumbnail,
+        gallery,
+        images: Array.from(new Set([thumbnail, ...gallery].filter(Boolean))),
+        shortDescription,
+        fullDescription,
+        problem,
+        solution,
+        result,
+        techStack,
+        role,
+        date,
+        isFeatured,
+        links: { github, liveDemo, video },
+        githubUrl: github,
+        liveDemoUrl: liveDemo,
+        videoUrl: video,
+      };
+    }
+
+    if (!payload.title || !payload.category || !payload.shortDescription) {
       return NextResponse.json(
         {
           success: false,
@@ -115,7 +218,7 @@ export async function POST(request) {
       );
     }
 
-    if (!PROJECT_CATEGORY_ENUM.includes(category)) {
+    if (!PROJECT_CATEGORY_ENUM.includes(payload.category)) {
       return NextResponse.json(
         {
           success: false,
@@ -125,53 +228,16 @@ export async function POST(request) {
       );
     }
 
-    // Collect uploaded files in exact order chosen by admin
-    let imageFiles = formData.getAll("images");
-    if ((!imageFiles || imageFiles.length === 0) && formData.get("image")) {
-      imageFiles = [formData.get("image")];
-    }
-
-    const validImageFiles = imageFiles.filter(
-      (f) => f && typeof f.arrayBuffer === "function" && f.size > 0
-    );
-
-    // Optional pre-existing Cloudinary URLs if supplied
-    const providedImageUrls = parseListField(formData.get("existingImages"));
-
-    if (validImageFiles.length === 0 && providedImageUrls.length === 0) {
+    if (!payload.thumbnail) {
       return NextResponse.json(
-        { success: false, error: "Please upload at least one project photo." },
+        { success: false, error: "Please upload a thumbnail cover image." },
         { status: 400 }
       );
     }
 
-    const uploadedUrls = [...providedImageUrls];
-    for (const file of validImageFiles) {
-      const arrayBuffer = await file.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-      const uploadResult = await uploadImageBuffer(buffer);
-      if (uploadResult?.secure_url) {
-        uploadedUrls.push(uploadResult.secure_url);
-      }
-    }
-
     const count = await Project.countDocuments();
     const project = await Project.create({
-      title,
-      category,
-      images: uploadedUrls,
-      shortDescription,
-      fullDescription,
-      problem,
-      solution,
-      result,
-      techStack,
-      role,
-      date,
-      isFeatured,
-      githubUrl,
-      liveDemoUrl,
-      videoUrl,
+      ...payload,
       order: count,
     });
 
