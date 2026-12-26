@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Skill from "@/models/Skill";
+import { getAdminSession } from "@/lib/auth";
 
-// ─── GET: Fetch all skills ───────────────────────────────────────────────────
+// ─── GET: Public fetch of all skills ─────────────────────────────────────────
 export async function GET() {
   try {
     const conn = await connectDB();
@@ -17,9 +18,17 @@ export async function GET() {
   }
 }
 
-// ─── POST: Add a new skill ───────────────────────────────────────────────────
+// ─── POST: Authenticated skill creation ──────────────────────────────────────
 export async function POST(request) {
   try {
+    const session = await getAdminSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized. Admin authentication required." },
+        { status: 401 }
+      );
+    }
+
     const conn = await connectDB();
     if (!conn) {
       return NextResponse.json(
@@ -39,8 +48,8 @@ export async function POST(request) {
     }
 
     const skill = await Skill.create({
-      name: name.trim(),
-      category,
+      name: String(name).trim(),
+      category: String(category).trim(),
       order: Number(order) || 0,
       level: level || "Advanced",
     });
@@ -55,9 +64,17 @@ export async function POST(request) {
   }
 }
 
-// ─── DELETE: Delete a skill ──────────────────────────────────────────────────
+// ─── DELETE: Authenticated skill deletion ────────────────────────────────────
 export async function DELETE(request) {
   try {
+    const session = await getAdminSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized. Admin authentication required." },
+        { status: 401 }
+      );
+    }
+
     const conn = await connectDB();
     if (!conn) {
       return NextResponse.json(

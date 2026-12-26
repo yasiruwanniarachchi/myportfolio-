@@ -1,13 +1,11 @@
 import mongoose from "mongoose";
 
-const ImageItemSchema = new mongoose.Schema(
-  {
-    url: { type: String, required: true },
-    order: { type: Number, default: 1 },
-    caption: { type: String, default: "" },
-  },
-  { _id: false }
-);
+export const PROJECT_CATEGORY_ENUM = [
+  "IoT & Embedded",
+  "PCB & Hardware",
+  "Robotics & 3D",
+  "Software & AI",
+];
 
 const ProjectSchema = new mongoose.Schema(
   {
@@ -15,44 +13,84 @@ const ProjectSchema = new mongoose.Schema(
       type: String,
       required: [true, "Project title is required"],
       trim: true,
-      maxlength: [100, "Title cannot exceed 100 characters"],
+      maxlength: [140, "Title cannot exceed 140 characters"],
     },
     category: {
       type: String,
       required: [true, "Project category is required"],
-      trim: true,
-      maxlength: [80, "Category cannot exceed 80 characters"],
+      enum: {
+        values: PROJECT_CATEGORY_ENUM,
+        message: "Category must be one of: IoT & Embedded, PCB & Hardware, Robotics & 3D, Software & AI",
+      },
     },
-    description: {
+    images: {
+      type: [String],
+      default: [],
+      validate: {
+        validator: (arr) => Array.isArray(arr) && arr.length > 0,
+        message: "At least one project image is required",
+      },
+    },
+    shortDescription: {
       type: String,
-      required: [true, "Project description is required"],
+      required: [true, "Short description is required"],
       trim: true,
-      maxlength: [1000, "Description cannot exceed 1000 characters"],
+      maxlength: [500, "Short description cannot exceed 500 characters"],
     },
-    detailedDescription: {
+    fullDescription: {
       type: String,
       default: "",
       trim: true,
     },
-    imageUrl: {
+    problem: {
       type: String,
-      required: [true, "Project image URL is required"],
+      default: "",
+      trim: true,
     },
-    images: {
-      type: [ImageItemSchema],
-      default: [],
+    solution: {
+      type: String,
+      default: "",
+      trim: true,
     },
-    tags: {
+    result: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    techStack: {
       type: [String],
       default: [],
     },
-    liveUrl: {
+    role: {
+      type: String,
+      default: "Lead Engineer",
+      trim: true,
+      maxlength: [100, "Role cannot exceed 100 characters"],
+    },
+    date: {
       type: String,
       default: "",
+      trim: true,
+      maxlength: [50, "Date cannot exceed 50 characters"],
+    },
+    isFeatured: {
+      type: Boolean,
+      default: true,
     },
     githubUrl: {
       type: String,
       default: "",
+      trim: true,
+    },
+    liveDemoUrl: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    videoUrl: {
+      type: String,
+      default: "",
+      trim: true,
     },
   },
   {
@@ -60,8 +98,11 @@ const ProjectSchema = new mongoose.Schema(
   }
 );
 
-// Prevent model recompilation during hot-reload
-const Project =
-  mongoose.models.Project || mongoose.model("Project", ProjectSchema);
+// Prevent stale schema during dev hot-reload if schema changed
+if (mongoose.models.Project) {
+  delete mongoose.models.Project;
+}
+
+const Project = mongoose.model("Project", ProjectSchema);
 
 export default Project;

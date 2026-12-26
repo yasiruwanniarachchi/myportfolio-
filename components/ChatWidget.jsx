@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { CONTACT_DATA } from "@/src/data/portfolioData";
 
 const INITIAL_MESSAGES = [
   {
@@ -41,6 +42,12 @@ export default function ChatWidget() {
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef(null);
+  const nextIdRef = useRef(2);
+  const getNextId = () => {
+    const id = nextIdRef.current;
+    nextIdRef.current += 1;
+    return id;
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -54,7 +61,7 @@ export default function ChatWidget() {
 
     // Add user message
     const userMsg = {
-      id: Date.now(),
+      id: getNextId(),
       sender: "user",
       text,
       time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -66,24 +73,24 @@ export default function ChatWidget() {
 
     // Simulate smart engineering assistant reply
     setTimeout(() => {
-      let botResponse = "Thanks for your message! For direct project inquiries or custom quotes, feel free to reach out via WhatsApp (+94) or email at contact@yasiruwanniarachchii.com.";
+      let botResponse = `Thanks for your message! For direct project inquiries or roles, feel free to reach out via WhatsApp or email at ${CONTACT_DATA.primaryEmail}.`;
 
       const lower = text.toLowerCase();
       if (lower.includes("pcb") || lower.includes("circuit") || lower.includes("hardware")) {
-        botResponse = "Yasiru designs 2-layer to 6-layer high-speed PCBs with impedance matching, EMC compliance, and component selection. Would you like to review schematics or request a quote?";
+        botResponse = "Yasiru designs 2-layer to 6-layer high-speed PCBs in Altium Designer with impedance matching, EMC compliance, and component selection. Would you like to review schematics or discuss a build?";
       } else if (lower.includes("iot") || lower.includes("sensor") || lower.includes("esp32")) {
-        botResponse = "For IoT builds, Yasiru builds full hardware nodes, telemetry bridges, and cloud pipelines. You can also chat on WhatsApp for fast turnarounds!";
+        botResponse = "For IoT builds, Yasiru engineers full ESP32/STM32 hardware nodes, FreeRTOS firmware, telemetry bridges, and cloud/mobile dashboards. You can also chat on WhatsApp for fast turnarounds!";
       } else if (lower.includes("whatsapp") || lower.includes("call") || lower.includes("phone")) {
-        window.open("https://wa.me/94770000000", "_blank");
+        window.open(CONTACT_DATA.whatsappUrl, "_blank");
         botResponse = "Opening WhatsApp to chat with Yasiru directly! 🚀";
       } else if (lower.includes("quote") || lower.includes("price") || lower.includes("cost") || lower.includes("hire")) {
-        botResponse = "Project pricing depends on hardware scope, BOM, and firmware complexity. You can send your project requirements to contact@yasiruwanniarachchii.com or message directly!";
+        botResponse = `For engineering roles or custom hardware/software inquiries, send your details to ${CONTACT_DATA.primaryEmail} or reach out via LinkedIn / WhatsApp!`;
       }
 
       setMessages((prev) => [
         ...prev,
         {
-          id: Date.now() + 1,
+          id: getNextId(),
           sender: "bot",
           text: botResponse,
           time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -95,12 +102,12 @@ export default function ChatWidget() {
 
   const handlePromptClick = (prompt) => {
     if (prompt.action === "whatsapp") {
-      window.open("https://wa.me/94770000000", "_blank");
+      window.open(CONTACT_DATA.whatsappUrl, "_blank");
       return;
     }
 
     const userMsg = {
-      id: Date.now(),
+      id: getNextId(),
       sender: "user",
       text: prompt.question,
       time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -113,7 +120,7 @@ export default function ChatWidget() {
       setMessages((prev) => [
         ...prev,
         {
-          id: Date.now() + 1,
+          id: getNextId(),
           sender: "bot",
           text: prompt.answer,
           time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),

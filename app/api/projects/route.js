@@ -1,132 +1,180 @@
 import { NextResponse } from "next/server";
-import { v2 as cloudinary } from "cloudinary";
 import connectDB from "@/lib/mongodb";
-import Project from "@/models/Project";
+import Project, { PROJECT_CATEGORY_ENUM } from "@/models/Project";
+import { getAdminSession } from "@/lib/auth";
+import { uploadImageBuffer } from "@/lib/cloudinary";
+import { buildFullDescription, normalizeProject } from "@/lib/normalizeProject";
 
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
-
-// ─── Helper: Upload Buffer to Cloudinary ─────────────────────────────────────
-async function uploadToCloudinary(buffer) {
-  return new Promise((resolve, reject) => {
-    const uploadStream = cloudinary.uploader.upload_stream(
-      {
-        folder: "portfolio-projects",
-        resource_type: "image",
-        transformation: [{ width: 1400, height: 900, crop: "limit", quality: "auto" }],
-      },
-      (error, result) => {
-        if (error) return reject(error);
-        resolve(result);
+function parseListField(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return raw.map((item) => String(item).trim()).filter(Boolean);
+  }
+  const str = String(raw).trim();
+  if (!str) return [];
+  if (str.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(str);
+      if (Array.isArray(parsed)) {
+        return parsed.map((item) => String(item).trim()).filter(Boolean);
       }
-    );
-    uploadStream.end(buffer);
-  });
+    } catch {
+      // Fall back to comma splitting
+    }
+  }
+  return str
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
 
-// ─── GET: Fetch all projects ─────────────────────────────────────────────────
+function parseBooleanField(raw, defaultValue = true) {
+  if (raw === null || raw === undefined || raw === "") return defaultValue;
+  if (typeof raw === "boolean") return raw;
+  const lowered = String(raw).trim().toLowerCase();
+  return lowered === "true" || lowered === "1" || lowered === "yes";
+}
+
+// ─── GET: Public fetch of all projects ───────────────────────────────────────
 export async function GET() {
   try {
     const conn = await connectDB();
     if (!conn) {
       return NextResponse.json({ success: true, data: [] });
     }
-    const projects = await Project.find({}).sort({ createdAt: -1 }).lean();
-    return NextResponse.json({ success: true, data: projects });
+    const projects = await Project.find({})
+      .sort({ isFeatured: -1, createdAt: -1 })
+      .lean();
+    const normalized = projects.map((doc) => normalizeProject(doc));
+    return NextResponse.json({ success: true, data: normalized });
   } catch (error) {
-    console.warn("GET /api/projects database offline or unconfigured:", error.message);
+    console.warn("GET /api/projects error:", error.message);
     return NextResponse.json({ success: true, data: [] });
   }
 }
 
-// ─── POST: Create a new project with Multi-Image Support ─────────────────────
+// ─── POST: Authenticated creation of a project with multi-photo Cloudinary upload ─
 export async function POST(request) {
   try {
+    const session = await getAdminSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized. Admin authentication required." },
+        { status: 401 }
+      );
+    }
+
     const conn = await connectDB();
     if (!conn) {
       return NextResponse.json(
-        { success: false, error: "Database not connected. Please check your MongoDB configuration in .env.local" },
+        { success: false, error: "Database connection unavailable." },
         { status: 503 }
       );
     }
 
     const formData = await request.formData();
-    const title = formData.get("title");
-    const category = formData.get("category");
-    const description = formData.get("description");
-    const detailedDescription = formData.get("detailedDescription") || "";
-    const tagsRaw = formData.get("tags") || "";
-    const liveUrl = formData.get("liveUrl") || "";
-    const githubUrl = formData.get("githubUrl") || "";
 
-    // Parse tags array
-    const tags = tagsRaw
-      ? tagsRaw
-          .toString()
-          .split(",")
-          .map((t) => t.trim())
-          .filter(Boolean)
-      : [];
+    const title = String(formData.get("title") || "").trim();
+    const category = String(formData.get("category") || "").trim();
+    const shortDescription = String(
+      formData.get("shortDescription") || formData.get("description") || ""
+    ).trim();
+    const problem = String(formData.get("problem") || "").trim();
+    const solution = String(formData.get("solution") || "").trim();
+    const result = String(formData.get("result") || "").trim();
+    const fullDescriptionRaw = String(
+      formData.get("fullDescription") || formData.get("detailedDescription") || ""
+    ).trim();
+    const fullDescription = buildFullDescription(
+      fullDescriptionRaw,
+      problem,
+      solution,
+      result
+    );
+    const techStack = parseListField(
+      formData.get("techStack") || formData.get("tags")
+    );
+    const role = String(formData.get("role") || "Lead Engineer").trim();
+    const date = String(formData.get("date") || "").trim();
+    const isFeatured = parseBooleanField(formData.get("isFeatured"), true);
+    const githubUrl = String(formData.get("githubUrl") || "").trim();
+    const liveDemoUrl = String(
+      formData.get("liveDemoUrl") || formData.get("liveUrl") || ""
+    ).trim();
+    const videoUrl = String(formData.get("videoUrl") || "").trim();
 
-    // Collect multiple image files
+    if (!title || !category || !shortDescription) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Title, category, and short description are required.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!PROJECT_CATEGORY_ENUM.includes(category)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Invalid category. Must be one of: ${PROJECT_CATEGORY_ENUM.join(", ")}`,
+        },
+        { status: 400 }
+      );
+    }
+
+    // Collect uploaded files in exact order chosen by admin
     let imageFiles = formData.getAll("images");
     if ((!imageFiles || imageFiles.length === 0) && formData.get("image")) {
       imageFiles = [formData.get("image")];
     }
 
-    // Filter valid files
     const validImageFiles = imageFiles.filter(
       (f) => f && typeof f.arrayBuffer === "function" && f.size > 0
     );
 
-    if (!title || !category || !description) {
+    // Optional pre-existing Cloudinary URLs if supplied
+    const providedImageUrls = parseListField(formData.get("existingImages"));
+
+    if (validImageFiles.length === 0 && providedImageUrls.length === 0) {
       return NextResponse.json(
-        { success: false, error: "Title, category, and description are required" },
+        { success: false, error: "Please upload at least one project photo." },
         { status: 400 }
       );
     }
 
-    if (validImageFiles.length === 0) {
-      return NextResponse.json(
-        { success: false, error: "Please upload at least one project photo" },
-        { status: 400 }
-      );
-    }
-
-    // Upload each image in sequence and preserve order 1, 2, 3...
-    const uploadedImages = [];
-    for (let i = 0; i < validImageFiles.length; i++) {
-      const file = validImageFiles[i];
+    const uploadedUrls = [...providedImageUrls];
+    for (const file of validImageFiles) {
       const arrayBuffer = await file.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
-      const uploadResult = await uploadToCloudinary(buffer);
-
-      uploadedImages.push({
-        url: uploadResult.secure_url,
-        order: i + 1,
-        caption: file.name || `Photo ${i + 1}`,
-      });
+      const uploadResult = await uploadImageBuffer(buffer);
+      if (uploadResult?.secure_url) {
+        uploadedUrls.push(uploadResult.secure_url);
+      }
     }
 
-    const primaryImageUrl = uploadedImages[0]?.url || "";
-
-    // Save project to MongoDB
     const project = await Project.create({
       title,
       category,
-      description,
-      detailedDescription: detailedDescription || description,
-      imageUrl: primaryImageUrl,
-      images: uploadedImages,
-      tags,
-      liveUrl,
+      images: uploadedUrls,
+      shortDescription,
+      fullDescription,
+      problem,
+      solution,
+      result,
+      techStack,
+      role,
+      date,
+      isFeatured,
       githubUrl,
+      liveDemoUrl,
+      videoUrl,
     });
 
-    return NextResponse.json({ success: true, data: project }, { status: 201 });
+    return NextResponse.json(
+      { success: true, data: normalizeProject(project.toObject()) },
+      { status: 201 }
+    );
   } catch (error) {
     console.error("POST /api/projects error:", error);
     if (error.name === "ValidationError") {
@@ -141,4 +189,33 @@ export async function POST(request) {
       { status: 500 }
     );
   }
+}
+
+// ─── PUT / DELETE fallback guard on collection route ─────────────────────────
+export async function PUT() {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json(
+      { success: false, error: "Unauthorized. Admin authentication required." },
+      { status: 401 }
+    );
+  }
+  return NextResponse.json(
+    { success: false, error: "Use /api/projects/[id] to update a project." },
+    { status: 400 }
+  );
+}
+
+export async function DELETE() {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json(
+      { success: false, error: "Unauthorized. Admin authentication required." },
+      { status: 401 }
+    );
+  }
+  return NextResponse.json(
+    { success: false, error: "Use /api/projects/[id] to delete a project." },
+    { status: 400 }
+  );
 }

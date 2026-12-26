@@ -3,23 +3,30 @@ import { Toaster } from "react-hot-toast";
 import AuthProvider from "@/components/AuthProvider";
 
 export const metadata = {
-  title: "Yasiru | Multidisciplinary Engineer",
+  title: "Yasiru Wanniarachchi | Embedded Systems, IoT & Full-Stack Engineer",
   description:
-    "Portfolio of a Multidisciplinary Engineer specializing in Hardware, IoT, Software, PCB, and 3D Design.",
+    "Engineering portfolio of Yasiru Wanniarachchi — Physics & Electronics undergraduate specializing in Embedded Systems, IoT, Altium PCB Design, SolidWorks 3D CAD, Robotics, and Full-Stack Software Engineering.",
   keywords: [
+    "Yasiru Wanniarachchi",
+    "Embedded Systems Engineer",
+    "IoT Engineer",
     "Hardware Engineer",
-    "IoT Developer",
-    "Software Engineer",
     "PCB Designer",
-    "3D Designer",
-    "Portfolio",
+    "Altium Designer",
+    "SolidWorks",
+    "Full-Stack Developer",
+    "University of Kelaniya",
+    "Sri Lanka",
   ],
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className="scroll-smooth">
-      <body className="antialiased" style={{ background: "#0b1120", color: "#f1f5f9" }}>
+      <body
+        className="antialiased"
+        style={{ background: "#0b1120", color: "#f1f5f9" }}
+      >
         <AuthProvider>
           {children}
           <Toaster
