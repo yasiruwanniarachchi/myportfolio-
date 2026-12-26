@@ -14,6 +14,7 @@ import {
   BORDER_COLOR,
   CARD_BG,
   GRAD,
+  deleteAssetFromCloudinary,
   deleteBtnStyle,
   editBtnStyle,
   inputStyle,
@@ -111,8 +112,18 @@ function ProjectForm({
   const [galleryDropActive, setGalleryDropActive] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  // Track URLs uploaded during this editing session (not yet committed to MongoDB)
+  const sessionUploadsRef = useRef<Set<string>>(new Set());
+
   const thumbInputRef = useRef<HTMLInputElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
+
+  const cleanupIfUnsaved = (url: string) => {
+    if (url && sessionUploadsRef.current.has(url)) {
+      sessionUploadsRef.current.delete(url);
+      void deleteAssetFromCloudinary(url);
+    }
+  };
 
   const handleUploadThumbnail = async (file: File | undefined) => {
     if (!file) return;
@@ -129,6 +140,8 @@ function ProjectForm({
         "image"
       );
       if (url) {
+        cleanupIfUnsaved(form.thumbnail);
+        sessionUploadsRef.current.add(url);
         setForm((p) => ({ ...p, thumbnail: url }));
         toast.success("Thumbnail uploaded!", { id: toastId });
       }
@@ -165,6 +178,7 @@ function ProjectForm({
           "portfolio-projects",
           "image"
         );
+        urls.forEach((u) => sessionUploadsRef.current.add(u));
         uploadedUrls.push(...urls);
       }
       setForm((p) => ({ ...p, gallery: [...p.gallery, ...uploadedUrls] }));
@@ -193,10 +207,17 @@ function ProjectForm({
   };
 
   const removeGalleryImage = (idx: number) => {
+    const targetUrl = form.gallery[idx];
+    cleanupIfUnsaved(targetUrl);
     setForm((p) => ({
       ...p,
       gallery: p.gallery.filter((_, i) => i !== idx),
     }));
+  };
+
+  const handleRemoveThumbnail = () => {
+    cleanupIfUnsaved(form.thumbnail);
+    setForm((p) => ({ ...p, thumbnail: "" }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -255,6 +276,7 @@ function ProjectForm({
       toast.success(isEdit ? "Project updated!" : "Project published!", {
         id: toastId,
       });
+      sessionUploadsRef.current.clear();
       onSaved(json.data, isEdit);
       if (isEdit) {
         onCancelEdit();
@@ -507,7 +529,7 @@ function ProjectForm({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setForm((p) => ({ ...p, thumbnail: "" }))}
+                    onClick={handleRemoveThumbnail}
                     style={deleteBtnStyle}
                   >
                     Remove

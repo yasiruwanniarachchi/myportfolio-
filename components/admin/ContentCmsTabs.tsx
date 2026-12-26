@@ -16,6 +16,7 @@ import {
   BORDER_COLOR,
   CARD_BG,
   cardStyle,
+  deleteAssetFromCloudinary,
   deleteBtnStyle,
   editBtnStyle,
   inputStyle,
@@ -1210,7 +1211,12 @@ export function AwardsCmsTab({
                 />
                 <button
                   type="button"
-                  onClick={() => setForm((p) => ({ ...p, image: "" }))}
+                  onClick={() => {
+                    if (!editingId && form.image) {
+                      void deleteAssetFromCloudinary(form.image);
+                    }
+                    setForm((p) => ({ ...p, image: "" }));
+                  }}
                   style={{ ...deleteBtnStyle, padding: "4px 8px", fontSize: 11 }}
                 >
                   Remove Photo
@@ -1251,7 +1257,12 @@ export function AwardsCmsTab({
                 />
                 <button
                   type="button"
-                  onClick={() => setForm((p) => ({ ...p, certificateImage: "" }))}
+                  onClick={() => {
+                    if (!editingId && form.certificateImage) {
+                      void deleteAssetFromCloudinary(form.certificateImage);
+                    }
+                    setForm((p) => ({ ...p, certificateImage: "" }));
+                  }}
                   style={{ ...deleteBtnStyle, padding: "4px 8px", fontSize: 11 }}
                 >
                   Remove Certificate

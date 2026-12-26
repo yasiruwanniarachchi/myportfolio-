@@ -105,3 +105,16 @@ export async function uploadFilesToCloudinary(
   }
   return Array.isArray(json.urls) ? json.urls : json.url ? [json.url] : [];
 }
+
+export async function deleteAssetFromCloudinary(url: string): Promise<void> {
+  if (!url || !url.includes("res.cloudinary.com")) return;
+  try {
+    await fetch("/api/upload", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    });
+  } catch {
+    // Best-effort cleanup
+  }
+}

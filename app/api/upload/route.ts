@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
 import {
+  deleteCloudinaryImageByUrl,
   uploadDocumentBuffer,
   uploadImageBuffer,
 } from "@/lib/cloudinary";
@@ -63,6 +64,44 @@ export async function POST(request: Request) {
   } catch (error: unknown) {
     const message =
       error instanceof Error ? error.message : "Failed to upload file";
+    return NextResponse.json(
+      { success: false, error: message },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const session = await getAdminSession();
+    if (!session) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized. Admin authentication required." },
+        { status: 401 }
+      );
+    }
+
+    const body = (await request.json()) as { url?: string; urls?: string[] };
+    const targets: string[] = [];
+    if (typeof body.url === "string" && body.url.trim()) {
+      targets.push(body.url.trim());
+    }
+    if (Array.isArray(body.urls)) {
+      for (const u of body.urls) {
+        if (typeof u === "string" && u.trim()) targets.push(u.trim());
+      }
+    }
+
+    if (targets.length > 0) {
+      await Promise.allSettled(
+        targets.map((url) => deleteCloudinaryImageByUrl(url))
+      );
+    }
+
+    return NextResponse.json({ success: true, deleted: targets.length });
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Failed to delete asset";
     return NextResponse.json(
       { success: false, error: message },
       { status: 500 }

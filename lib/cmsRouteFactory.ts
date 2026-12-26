@@ -3,9 +3,13 @@ import { revalidatePath } from "next/cache";
 import mongoose, { type Model } from "mongoose";
 import connectDB from "@/lib/mongodb";
 import { getAdminSession } from "@/lib/auth";
+import {
+  collectCloudinaryUrls,
+  deleteCloudinaryImageByUrl,
+} from "@/lib/cloudinary";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyModel = Model<any>;
+type AnyModel = Model<any, any, any, any, any, any>;
 
 export function revalidatePortfolioPaths() {
   try {
@@ -210,6 +214,14 @@ export function createItemHandlers(
         );
       }
 
+      const existingDoc = await model.findById(id).lean();
+      if (!existingDoc) {
+        return NextResponse.json(
+          { success: false, error: "Record not found." },
+          { status: 404 }
+        );
+      }
+
       const body = (await request.json()) as Record<string, unknown>;
       const payload = sanitizePayload(body);
 
@@ -225,6 +237,16 @@ export function createItemHandlers(
         return NextResponse.json(
           { success: false, error: "Record not found." },
           { status: 404 }
+        );
+      }
+
+      // Clean up any Cloudinary images/files removed during update
+      const prevUrls = collectCloudinaryUrls(existingDoc);
+      const nextUrls = collectCloudinaryUrls(updated);
+      const removedUrls = Array.from(prevUrls).filter((u) => !nextUrls.has(u));
+      if (removedUrls.length > 0) {
+        await Promise.allSettled(
+          removedUrls.map((u) => deleteCloudinaryImageByUrl(u))
         );
       }
 
@@ -282,6 +304,14 @@ export function createItemHandlers(
         return NextResponse.json(
           { success: false, error: "Record not found." },
           { status: 404 }
+        );
+      }
+
+      // Clean up all Cloudinary assets referenced by the deleted document
+      const urlsToDelete = Array.from(collectCloudinaryUrls(deleted));
+      if (urlsToDelete.length > 0) {
+        await Promise.allSettled(
+          urlsToDelete.map((u) => deleteCloudinaryImageByUrl(u))
         );
       }
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import SiteSettings from "@/models/SiteSettings";
 import { getAdminSession } from "@/lib/auth";
+import { deleteCloudinaryImageByUrl } from "@/lib/cloudinary";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/seedDefaults";
 import {
   revalidatePortfolioPaths,
@@ -127,11 +128,22 @@ async function upsertSettings(request: Request) {
       socialLinks,
     };
 
+    const existing = await SiteSettings.findOne({ key: "main" }).lean();
+
     const updated = await SiteSettings.findOneAndUpdate(
       { key: "main" },
       { $set: updatePayload },
       { upsert: true, new: true, runValidators: true }
     ).lean();
+
+    const oldCvUrl = (existing as { cvUrl?: string } | null)?.cvUrl || "";
+    if (
+      oldCvUrl &&
+      oldCvUrl !== updatePayload.cvUrl &&
+      oldCvUrl.includes("res.cloudinary.com")
+    ) {
+      await deleteCloudinaryImageByUrl(oldCvUrl);
+    }
 
     revalidatePortfolioPaths();
     return NextResponse.json({ success: true, data: updated });
