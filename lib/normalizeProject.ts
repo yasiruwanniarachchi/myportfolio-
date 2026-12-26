@@ -1,4 +1,9 @@
-import { PROJECT_CATEGORIES, type ProjectItem } from "@/src/types/cms";
+import {
+  PROJECT_CATEGORIES,
+  PROJECT_STATUSES,
+  type ProjectItem,
+  type ProjectStatus,
+} from "@/src/types/cms";
 
 interface RawLegacyImage {
   url?: string;
@@ -9,6 +14,7 @@ interface RawProjectDoc {
   _id?: { toString(): string } | string;
   title?: string;
   category?: string;
+  status?: string;
   thumbnail?: string;
   gallery?: Array<string | RawLegacyImage>;
   images?: Array<string | RawLegacyImage>;
@@ -99,6 +105,14 @@ export function normalizeImages(
   return Array.from(new Set(extracted));
 }
 
+export function normalizeStatus(rawStatus?: string): ProjectStatus {
+  const trimmed = (rawStatus || "").trim();
+  if ((PROJECT_STATUSES as readonly string[]).includes(trimmed)) {
+    return trimmed as ProjectStatus;
+  }
+  return "Completed";
+}
+
 export function normalizeProject(doc: RawProjectDoc): ProjectItem {
   const legacyImages = normalizeImages(doc.images, doc.imageUrl);
   const thumbnail = (doc.thumbnail || legacyImages[0] || "").trim();
@@ -148,6 +162,7 @@ export function normalizeProject(doc: RawProjectDoc): ProjectItem {
     _id: typeof doc._id === "string" ? doc._id : doc._id?.toString() || "",
     title: (doc.title || "").trim(),
     category: normalizeCategory(doc.category),
+    status: normalizeStatus(doc.status),
     thumbnail,
     gallery,
     images: combinedImages,

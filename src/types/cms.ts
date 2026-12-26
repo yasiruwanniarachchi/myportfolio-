@@ -11,6 +11,14 @@ export const PROJECT_CATEGORIES: readonly ProjectCategory[] = [
   "Software & AI",
 ] as const;
 
+export type ProjectStatus = "Completed" | "Ongoing" | "Idea";
+
+export const PROJECT_STATUSES: readonly ProjectStatus[] = [
+  "Completed",
+  "Ongoing",
+  "Idea",
+] as const;
+
 export interface ProjectLinks {
   github: string;
   liveDemo: string;
@@ -21,6 +29,7 @@ export interface ProjectItem {
   _id: string;
   title: string;
   category: ProjectCategory | string;
+  status: ProjectStatus;
   thumbnail: string;
   gallery: string[];
   images: string[];

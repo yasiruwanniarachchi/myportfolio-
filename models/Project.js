@@ -7,6 +7,8 @@ export const PROJECT_CATEGORY_ENUM = [
   "Software & AI",
 ];
 
+export const PROJECT_STATUS_ENUM = ["Completed", "Ongoing", "Idea"];
+
 const ProjectLinksSchema = new mongoose.Schema(
   {
     github: { type: String, default: "", trim: true },
@@ -32,6 +34,14 @@ const ProjectSchema = new mongoose.Schema(
         message:
           "Category must be one of: IoT & Embedded, PCB & Hardware, Robotics & 3D, Software & AI",
       },
+    },
+    status: {
+      type: String,
+      enum: {
+        values: PROJECT_STATUS_ENUM,
+        message: "Status must be one of: Completed, Ongoing, Idea",
+      },
+      default: "Completed",
     },
     thumbnail: {
       type: String,

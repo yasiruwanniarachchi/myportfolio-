@@ -5,8 +5,10 @@ import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 import {
   PROJECT_CATEGORIES,
+  PROJECT_STATUSES,
   type ProjectCategory,
   type ProjectItem,
+  type ProjectStatus,
 } from "@/src/types/cms";
 import {
   BORDER_COLOR,
@@ -24,6 +26,7 @@ import {
 interface FormState {
   title: string;
   category: ProjectCategory;
+  status: ProjectStatus;
   thumbnail: string;
   gallery: string[];
   shortDescription: string;
@@ -43,6 +46,7 @@ interface FormState {
 const EMPTY_FORM: FormState = {
   title: "",
   category: "IoT & Embedded",
+  status: "Completed",
   thumbnail: "",
   gallery: [],
   shortDescription: "",
@@ -67,9 +71,14 @@ function initialForm(project: ProjectItem | null): FormState {
     ? (project.category as ProjectCategory)
     : "IoT & Embedded";
 
+  const status = (PROJECT_STATUSES as readonly string[]).includes(project.status)
+    ? (project.status as ProjectStatus)
+    : "Completed";
+
   return {
     title: project.title || "",
     category: cat,
+    status,
     thumbnail: project.thumbnail || project.images?.[0] || "",
     gallery: Array.isArray(project.gallery) ? project.gallery : [],
     shortDescription: project.shortDescription || "",
@@ -207,6 +216,7 @@ function ProjectForm({
       const payload = {
         title: form.title.trim(),
         category: form.category,
+        status: form.status,
         thumbnail: form.thumbnail.trim(),
         gallery: form.gallery,
         shortDescription: form.shortDescription.trim(),
@@ -321,12 +331,12 @@ function ProjectForm({
           />
         </div>
 
-        {/* Category + Featured */}
+        {/* Category + Project Status + Featured */}
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "1fr auto",
-            gap: 12,
+            gridTemplateColumns: "1fr 1fr auto",
+            gap: 10,
             alignItems: "end",
           }}
         >
@@ -350,12 +360,36 @@ function ProjectForm({
             </select>
           </div>
 
+          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+            <label style={labelStyle}>Status *</label>
+            <select
+              value={form.status}
+              onChange={(e) =>
+                setForm((p) => ({
+                  ...p,
+                  status: e.target.value as ProjectStatus,
+                }))
+              }
+              style={{ ...inputStyle, cursor: "pointer" }}
+            >
+              {PROJECT_STATUSES.map((st) => (
+                <option key={st} value={st} style={{ background: "#111827" }}>
+                  {st === "Completed"
+                    ? "🟢 Completed"
+                    : st === "Ongoing"
+                    ? "🟡 Ongoing"
+                    : "🟣 Idea"}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <label
             style={{
               display: "flex",
               alignItems: "center",
               gap: 8,
-              padding: "10px 14px",
+              padding: "10px 12px",
               borderRadius: 11,
               background: form.isFeatured
                 ? "rgba(59,130,246,0.14)"
@@ -1028,6 +1062,28 @@ export default function ProjectsCmsTab({
                         }}
                       >
                         {project.category}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          color:
+                            project.status === "Ongoing"
+                              ? "#fbbf24"
+                              : project.status === "Idea"
+                              ? "#c084fc"
+                              : "#34d399",
+                          background:
+                            project.status === "Ongoing"
+                              ? "rgba(245,158,11,0.14)"
+                              : project.status === "Idea"
+                              ? "rgba(168,85,247,0.16)"
+                              : "rgba(16,185,129,0.14)",
+                          padding: "1px 7px",
+                          borderRadius: 5,
+                        }}
+                      >
+                        ● {project.status || "Completed"}
                       </span>
                       <span
                         style={{

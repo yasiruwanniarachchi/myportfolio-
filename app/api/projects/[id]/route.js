@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import connectDB from "@/lib/mongodb";
-import Project, { PROJECT_CATEGORY_ENUM } from "@/models/Project";
+import Project, {
+  PROJECT_CATEGORY_ENUM,
+  PROJECT_STATUS_ENUM,
+} from "@/models/Project";
 import { getAdminSession } from "@/lib/auth";
 import {
   deleteCloudinaryImageByUrl,
@@ -134,6 +137,12 @@ export async function PUT(request, { params }) {
 
       const title = String(formData.get("title") || "").trim();
       const category = String(formData.get("category") || "").trim();
+      const statusRaw = String(
+        formData.get("status") || prevNormalized.status || "Completed"
+      ).trim();
+      const status = PROJECT_STATUS_ENUM.includes(statusRaw)
+        ? statusRaw
+        : "Completed";
       const shortDescription = String(
         formData.get("shortDescription") || ""
       ).trim();
@@ -181,6 +190,7 @@ export async function PUT(request, { params }) {
       updateFields = {
         title,
         category,
+        status,
         thumbnail,
         gallery,
         images: Array.from(new Set([thumbnail, ...gallery].filter(Boolean))),
@@ -203,6 +213,12 @@ export async function PUT(request, { params }) {
 
       const title = String(body.title ?? prevNormalized.title).trim();
       const category = String(body.category ?? prevNormalized.category).trim();
+      const statusRaw = String(
+        body.status ?? prevNormalized.status ?? "Completed"
+      ).trim();
+      const status = PROJECT_STATUS_ENUM.includes(statusRaw)
+        ? statusRaw
+        : "Completed";
       const thumbnail = String(
         body.thumbnail ?? prevNormalized.thumbnail
       ).trim();
@@ -245,6 +261,7 @@ export async function PUT(request, { params }) {
       updateFields = {
         title,
         category,
+        status,
         thumbnail,
         gallery,
         images: Array.from(new Set([thumbnail, ...gallery].filter(Boolean))),

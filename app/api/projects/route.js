@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import connectDB from "@/lib/mongodb";
-import Project, { PROJECT_CATEGORY_ENUM } from "@/models/Project";
+import Project, {
+  PROJECT_CATEGORY_ENUM,
+  PROJECT_STATUS_ENUM,
+} from "@/models/Project";
 import { getAdminSession } from "@/lib/auth";
 import { uploadImageBuffer } from "@/lib/cloudinary";
 import { normalizeProject } from "@/lib/normalizeProject";
@@ -82,6 +85,10 @@ export async function POST(request) {
 
       const title = String(formData.get("title") || "").trim();
       const category = String(formData.get("category") || "").trim();
+      const statusRaw = String(formData.get("status") || "Completed").trim();
+      const status = PROJECT_STATUS_ENUM.includes(statusRaw)
+        ? statusRaw
+        : "Completed";
       const shortDescription = String(
         formData.get("shortDescription") || formData.get("description") || ""
       ).trim();
@@ -141,6 +148,7 @@ export async function POST(request) {
       payload = {
         title,
         category,
+        status,
         thumbnail,
         gallery,
         images: Array.from(new Set([thumbnail, ...gallery].filter(Boolean))),
@@ -162,6 +170,10 @@ export async function POST(request) {
       const body = await request.json();
       const title = String(body.title || "").trim();
       const category = String(body.category || "").trim();
+      const statusRaw = String(body.status || "Completed").trim();
+      const status = PROJECT_STATUS_ENUM.includes(statusRaw)
+        ? statusRaw
+        : "Completed";
       const thumbnail = String(body.thumbnail || "").trim();
       const gallery = parseListField(body.gallery);
       const shortDescription = String(
@@ -189,6 +201,7 @@ export async function POST(request) {
       payload = {
         title,
         category,
+        status,
         thumbnail,
         gallery,
         images: Array.from(new Set([thumbnail, ...gallery].filter(Boolean))),

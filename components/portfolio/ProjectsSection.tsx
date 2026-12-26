@@ -19,6 +19,34 @@ const CARD_STYLE: React.CSSProperties = {
 
 const FILTER_TABS = ["All", ...PROJECT_CATEGORIES] as const;
 
+function getStatusBadgeStyle(status?: string) {
+  if (status === "Ongoing") {
+    return {
+      label: "Ongoing",
+      color: "#fbbf24",
+      dot: "#f59e0b",
+      bg: "rgba(11, 17, 32, 0.88)",
+      border: "rgba(245, 158, 11, 0.45)",
+    };
+  }
+  if (status === "Idea") {
+    return {
+      label: "Idea",
+      color: "#c084fc",
+      dot: "#a855f7",
+      bg: "rgba(11, 17, 32, 0.88)",
+      border: "rgba(168, 85, 247, 0.45)",
+    };
+  }
+  return {
+    label: "Completed",
+    color: "#34d399",
+    dot: "#10b981",
+    bg: "rgba(11, 17, 32, 0.88)",
+    border: "rgba(16, 185, 129, 0.45)",
+  };
+}
+
 // ─── Formatted Workflow / Full Description Renderer ──────────────────────────
 
 function FormattedWorkflow({ text }: { text: string }) {
@@ -365,6 +393,36 @@ function ProjectDetailModal({
               >
                 {project.category}
               </span>
+
+              {(() => {
+                const st = getStatusBadgeStyle(project.status);
+                return (
+                  <span
+                    style={{
+                      background: st.bg,
+                      border: `1px solid ${st.border}`,
+                      color: st.color,
+                      borderRadius: 999,
+                      padding: "5px 13px",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: "50%",
+                        background: st.dot,
+                      }}
+                    />
+                    <span>{st.label}</span>
+                  </span>
+                );
+              })()}
 
               {project.role && (
                 <span
@@ -781,6 +839,42 @@ function ProjectCard({
         >
           {project.category}
         </span>
+
+        {/* Project Status Badge (Completed / Ongoing / Idea) */}
+        {(() => {
+          const st = getStatusBadgeStyle(project.status);
+          return (
+            <span
+              style={{
+                position: "absolute",
+                top: 14,
+                right: 14,
+                background: st.bg,
+                backdropFilter: "blur(8px)",
+                border: `1px solid ${st.border}`,
+                borderRadius: 999,
+                padding: "4px 11px",
+                fontSize: 11,
+                fontWeight: 700,
+                color: st.color,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                boxShadow: "0 2px 10px rgba(0,0,0,0.35)",
+              }}
+            >
+              <span
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: "50%",
+                  background: st.dot,
+                }}
+              />
+              <span>{st.label}</span>
+            </span>
+          );
+        })()}
       </div>
 
       {/* Card Body */}
