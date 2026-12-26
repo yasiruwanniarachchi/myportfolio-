@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TypeAnimation } from "react-type-animation";
 import type { SiteSettingsItem } from "@/src/types/cms";
@@ -234,21 +234,50 @@ export function Navbar({ settings }: { settings: SiteSettingsItem }) {
 
 // ─── 2. Hero Section ─────────────────────────────────────────────────────────
 
-export function HeroSection({ settings }: { settings: SiteSettingsItem }) {
-  const roles =
-    settings.typingRoles && settings.typingRoles.length > 0
-      ? settings.typingRoles
-      : [
-          "Embedded Systems Engineer",
-          "IoT & Hardware Engineer",
-          "PCB & 3D Designer",
-          "Full-Stack Developer",
-        ];
+const DEFAULT_TYPING_ROLES = [
+  "Embedded Systems Engineer",
+  "IoT & Hardware Engineer",
+  "PCB & 3D Designer",
+  "Full-Stack Developer",
+];
 
-  const typingSequence: Array<string | number> = [];
-  roles.forEach((role) => {
-    typingSequence.push(role, 2000);
-  });
+function getIndefiniteArticle(phrase: string): "a" | "an" {
+  const trimmed = phrase.trim();
+  if (!trimmed) return "a";
+  const firstWord = trimmed.split(/[\s\-/&]+/)[0] || "";
+  const upper = firstWord.toUpperCase();
+  const lower = firstWord.toLowerCase();
+
+  // Consonant-sound exceptions starting with a vowel letter (e.g. UI, UX, Uni...)
+  if (/^(ui|ux|uni|use|eur|one)/.test(lower)) return "a";
+  // Vowel-sound acronyms starting with a consonant letter (e.g. FPGA, RF, STM32, LED, ML, MCU, MQTT)
+  if (/^(FPGA|RF|STM|LED|ML|MCU|MQTT|NLP|RTOS|SQL|HTML|HTTP|SSH|PCB$)/.test(upper)) {
+    return upper === "PCB" ? "a" : "an";
+  }
+  return /^[aeiou]/i.test(firstWord) ? "an" : "a";
+}
+
+export function HeroSection({ settings }: { settings: SiteSettingsItem }) {
+  const roles = useMemo(
+    () =>
+      settings.typingRoles && settings.typingRoles.length > 0
+        ? settings.typingRoles
+        : DEFAULT_TYPING_ROLES,
+    [settings.typingRoles]
+  );
+
+  const [article, setArticle] = useState<"a" | "an">(() =>
+    getIndefiniteArticle(roles[0] || "")
+  );
+
+  const typingSequence = useMemo(() => {
+    const seq: Array<string | number | (() => void)> = [];
+    roles.forEach((role) => {
+      const nextArticle = getIndefiniteArticle(role);
+      seq.push(() => setArticle(nextArticle), role, 2000);
+    });
+    return seq;
+  }, [roles]);
 
   const cvHref = settings.cvUrl || "/Yasiru_Wanniarachchi_CV.pdf";
 
@@ -412,7 +441,32 @@ export function HeroSection({ settings }: { settings: SiteSettingsItem }) {
               minHeight: 42,
             }}
           >
-            <span style={{ color: "#94a3b8" }}>I&apos;m an</span>
+            <span
+              style={{
+                color: "#94a3b8",
+                display: "inline-flex",
+                alignItems: "baseline",
+              }}
+            >
+              <span>I&apos;m a</span>
+              <motion.span
+                initial={false}
+                animate={{
+                  opacity: article === "an" ? 1 : 0,
+                  maxWidth: article === "an" ? "1.1ch" : "0ch",
+                }}
+                transition={{ duration: 0.28, ease: "easeInOut" }}
+                style={{
+                  display: "inline-block",
+                  overflow: "hidden",
+                  verticalAlign: "bottom",
+                  whiteSpace: "nowrap",
+                }}
+                aria-hidden={article !== "an"}
+              >
+                n
+              </motion.span>
+            </span>
             <span style={GRAD_TEXT}>
               <TypeAnimation
                 sequence={typingSequence}
