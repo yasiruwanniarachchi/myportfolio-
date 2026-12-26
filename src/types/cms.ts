@@ -35,6 +35,16 @@ export interface ProjectItem {
 
 export type ExperienceType = "Experience" | "Field Deployment";
 
+export interface FieldDeploymentItem {
+  id?: string;
+  title: string;
+  location: string;
+  period: string;
+  description: string;
+  techStack: string[];
+  images: string[];
+}
+
 export interface ExperienceItem {
   _id: string;
   type: ExperienceType;
@@ -45,6 +55,7 @@ export interface ExperienceItem {
   highlights: string[];
   techStack: string[];
   images: string[];
+  fieldDeployments?: FieldDeploymentItem[];
   order: number;
 }
 

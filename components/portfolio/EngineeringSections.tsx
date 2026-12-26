@@ -297,7 +297,7 @@ export function ExperienceSection({
                     {item.highlights && item.highlights.length > 0 && (
                       <ul
                         style={{
-                          margin: "0 0 16px",
+                          margin: "0 0 18px",
                           paddingLeft: 18,
                           display: "flex",
                           flexDirection: "column",
@@ -311,6 +311,165 @@ export function ExperienceSection({
                           <li key={point}>{point}</li>
                         ))}
                       </ul>
+                    )}
+
+                    {/* Nested Field Deployments (01, 02, 03...) under this company */}
+                    {item.fieldDeployments && item.fieldDeployments.length > 0 && (
+                      <div
+                        style={{
+                          marginBottom: 18,
+                          paddingTop: 14,
+                          borderTop: "1px solid rgba(30, 58, 95, 0.55)",
+                        }}
+                      >
+                        <p
+                          style={{
+                            margin: "0 0 12px",
+                            fontSize: 11.5,
+                            fontWeight: 800,
+                            textTransform: "uppercase",
+                            letterSpacing: "0.1em",
+                            color: "#67e8f9",
+                          }}
+                        >
+                          🛰️ Field Deployments ({item.fieldDeployments.length})
+                        </p>
+
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns:
+                              "repeat(auto-fit, minmax(260px, 1fr))",
+                            gap: 12,
+                          }}
+                        >
+                          {item.fieldDeployments.map((dep, depIdx) => (
+                            <div
+                              key={dep.id || dep.title + depIdx}
+                              style={{
+                                background: "rgba(11, 17, 32, 0.78)",
+                                border: "1px solid rgba(6, 182, 212, 0.28)",
+                                borderRadius: 15,
+                                padding: "14px 16px",
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: 8,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "space-between",
+                                  gap: 8,
+                                  flexWrap: "wrap",
+                                }}
+                              >
+                                <span
+                                  style={{
+                                    fontSize: 11,
+                                    fontWeight: 800,
+                                    color: "#67e8f9",
+                                    background: "rgba(6, 182, 212, 0.14)",
+                                    padding: "2px 8px",
+                                    borderRadius: 999,
+                                  }}
+                                >
+                                  #{String(depIdx + 1).padStart(2, "0")}
+                                  {dep.location ? ` · 📍 ${dep.location}` : ""}
+                                </span>
+                                {dep.period && (
+                                  <span style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>
+                                    {dep.period}
+                                  </span>
+                                )}
+                              </div>
+
+                              <h4
+                                style={{
+                                  margin: 0,
+                                  fontSize: 15,
+                                  fontWeight: 700,
+                                  color: "#ffffff",
+                                  lineHeight: 1.35,
+                                }}
+                              >
+                                {dep.title}
+                              </h4>
+
+                              {dep.description && (
+                                <p
+                                  style={{
+                                    margin: 0,
+                                    fontSize: 13,
+                                    color: "#94a3b8",
+                                    lineHeight: 1.6,
+                                  }}
+                                >
+                                  {dep.description}
+                                </p>
+                              )}
+
+                              {dep.images && dep.images.length > 0 && (
+                                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 2 }}>
+                                  {dep.images.map((url, imgIdx) => (
+                                    <button
+                                      key={url + imgIdx}
+                                      type="button"
+                                      onClick={() =>
+                                        setPreview({
+                                          url,
+                                          title: `${dep.title} (${dep.location || item.organization})`,
+                                        })
+                                      }
+                                      style={{
+                                        width: 64,
+                                        height: 46,
+                                        borderRadius: 8,
+                                        overflow: "hidden",
+                                        border: "1px solid rgba(59,130,246,0.4)",
+                                        padding: 0,
+                                        cursor: "pointer",
+                                        background: "#080d1a",
+                                      }}
+                                    >
+                                      <img
+                                        src={url}
+                                        alt={`${dep.title} ${imgIdx + 1}`}
+                                        style={{
+                                          width: "100%",
+                                          height: "100%",
+                                          objectFit: "cover",
+                                        }}
+                                      />
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+
+                              {dep.techStack && dep.techStack.length > 0 && (
+                                <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: "auto", paddingTop: 4 }}>
+                                  {dep.techStack.map((t) => (
+                                    <span
+                                      key={t}
+                                      style={{
+                                        fontSize: 11,
+                                        fontWeight: 600,
+                                        color: "#cbd5e1",
+                                        background: "rgba(30, 58, 95, 0.35)",
+                                        borderRadius: 6,
+                                        padding: "2px 7px",
+                                      }}
+                                    >
+                                      {t}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     )}
 
                     {item.images && item.images.length > 0 && (

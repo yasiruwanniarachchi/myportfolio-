@@ -6,6 +6,26 @@ import {
 export function sanitizeExperience(body: Record<string, unknown>) {
   const type =
     body.type === "Field Deployment" ? "Field Deployment" : "Experience";
+
+  const rawDeployments = Array.isArray(body.fieldDeployments)
+    ? body.fieldDeployments
+    : [];
+
+  const fieldDeployments = rawDeployments
+    .map((entry, idx) => {
+      const d = (entry || {}) as Record<string, unknown>;
+      return {
+        id: String(d.id || `fd-${idx + 1}`).trim(),
+        title: String(d.title || "").trim(),
+        location: String(d.location || "").trim(),
+        period: String(d.period || "").trim(),
+        description: String(d.description || "").trim(),
+        techStack: sanitizeStringArray(d.techStack),
+        images: sanitizeStringArray(d.images),
+      };
+    })
+    .filter((d) => d.title.length > 0);
+
   return {
     type,
     title: String(body.title || "").trim(),
@@ -15,6 +35,7 @@ export function sanitizeExperience(body: Record<string, unknown>) {
     highlights: sanitizeLineArray(body.highlights),
     techStack: sanitizeStringArray(body.techStack),
     images: sanitizeStringArray(body.images),
+    fieldDeployments,
     ...(body.order !== undefined ? { order: Number(body.order) || 0 } : {}),
   };
 }

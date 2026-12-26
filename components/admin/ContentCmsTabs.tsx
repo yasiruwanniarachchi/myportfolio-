@@ -8,6 +8,7 @@ import type {
   EducationItem,
   ExperienceItem,
   ExperienceType,
+  FieldDeploymentItem,
   LeadershipItem,
   SkillCategoryItem,
 } from "@/src/types/cms";
@@ -54,7 +55,17 @@ async function persistOrder<T extends { _id: string }>(
   }
 }
 
-// ─── 1. Experience & Field Deployments Tab ───────────────────────────────────
+// ─── 1. Experience & Field Deployments Tab (1 Card per Company + Nested Field Deployments 1, 2, 3...) ─
+
+interface DeploymentDraft {
+  id: string;
+  title: string;
+  location: string;
+  period: string;
+  description: string;
+  techStack: string;
+  images: string[];
+}
 
 export function ExperiencesCmsTab({
   items,
@@ -68,28 +79,33 @@ export function ExperiencesCmsTab({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({
     type: "Experience" as ExperienceType,
-    title: "",
     organization: "",
+    title: "",
     location: "",
     period: "",
     highlights: "",
     techStack: "",
     images: [] as string[],
+    fieldDeployments: [] as DeploymentDraft[],
   });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingDeploymentIdx, setUploadingDeploymentIdx] = useState<
+    number | null
+  >(null);
 
   const reset = () => {
     setEditingId(null);
     setForm({
       type: "Experience",
-      title: "",
       organization: "",
+      title: "",
       location: "",
       period: "",
       highlights: "",
       techStack: "",
       images: [],
+      fieldDeployments: [],
     });
   };
 
@@ -97,17 +113,74 @@ export function ExperiencesCmsTab({
     setEditingId(item._id);
     setForm({
       type: item.type || "Experience",
-      title: item.title || "",
       organization: item.organization || "",
+      title: item.title || "",
       location: item.location || "",
       period: item.period || "",
       highlights: (item.highlights || []).join("\n"),
       techStack: (item.techStack || []).join(", "),
       images: item.images || [],
+      fieldDeployments: (item.fieldDeployments || []).map(
+        (d: FieldDeploymentItem, idx: number) => ({
+          id: d.id || `fd-${idx + 1}-${Date.now()}`,
+          title: d.title || "",
+          location: d.location || "",
+          period: d.period || "",
+          description: d.description || "",
+          techStack: (d.techStack || []).join(", "),
+          images: d.images || [],
+        })
+      ),
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const addFieldDeployment = () => {
+    setForm((p) => ({
+      ...p,
+      fieldDeployments: [
+        ...p.fieldDeployments,
+        {
+          id: `fd-${Date.now()}-${p.fieldDeployments.length + 1}`,
+          title: "",
+          location: "",
+          period: "",
+          description: "",
+          techStack: "",
+          images: [],
+        },
+      ],
+    }));
+  };
+
+  const updateDeployment = (idx: number, patch: Partial<DeploymentDraft>) => {
+    setForm((p) => ({
+      ...p,
+      fieldDeployments: p.fieldDeployments.map((dep, i) =>
+        i === idx ? { ...dep, ...patch } : dep
+      ),
+    }));
+  };
+
+  const moveDeployment = (idx: number, delta: -1 | 1) => {
+    const target = idx + delta;
+    if (target < 0 || target >= form.fieldDeployments.length) return;
+    setForm((p) => {
+      const next = [...p.fieldDeployments];
+      const [moved] = next.splice(idx, 1);
+      next.splice(target, 0, moved);
+      return { ...p, fieldDeployments: next };
     });
   };
 
-  const handleUploadPhotos = async (files: FileList | null) => {
+  const removeDeployment = (idx: number) => {
+    setForm((p) => ({
+      ...p,
+      fieldDeployments: p.fieldDeployments.filter((_, i) => i !== idx),
+    }));
+  };
+
+  const handleUploadCompanyPhotos = async (files: FileList | null) => {
     if (!files?.length) return;
     setUploading(true);
     try {
@@ -125,26 +198,70 @@ export function ExperiencesCmsTab({
     }
   };
 
+  const handleUploadDeploymentPhotos = async (
+    depIdx: number,
+    files: FileList | null
+  ) => {
+    if (!files?.length) return;
+    setUploadingDeploymentIdx(depIdx);
+    try {
+      const urls = await uploadFilesToCloudinary(
+        Array.from(files),
+        "portfolio-deployments",
+        "image"
+      );
+      setForm((p) => ({
+        ...p,
+        fieldDeployments: p.fieldDeployments.map((dep, i) =>
+          i === depIdx ? { ...dep, images: [...dep.images, ...urls] } : dep
+        ),
+      }));
+      toast.success(`Uploaded ${urls.length} deployment photo(s)`);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploadingDeploymentIdx(null);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
+      const payload = {
+        ...form,
+        fieldDeployments: form.fieldDeployments
+          .filter((d) => d.title.trim().length > 0)
+          .map((d, idx) => ({
+            id: d.id || `fd-${idx + 1}`,
+            title: d.title.trim(),
+            location: d.location.trim(),
+            period: d.period.trim(),
+            description: d.description.trim(),
+            techStack: d.techStack
+              .split(",")
+              .map((t) => t.trim())
+              .filter(Boolean),
+            images: d.images,
+          })),
+      };
+
       const url = editingId ? `/api/experiences/${editingId}` : "/api/experiences";
       const method = editingId ? "PUT" : "POST";
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error);
 
       if (editingId) {
         setItems((prev) => prev.map((x) => (x._id === editingId ? json.data : x)));
-        toast.success("Experience updated!");
+        toast.success("Company & field deployments updated!");
       } else {
         setItems((prev) => [...prev, json.data]);
-        toast.success("Experience added!");
+        toast.success("Company & field deployments added!");
       }
       reset();
       onMutated();
@@ -156,7 +273,7 @@ export function ExperiencesCmsTab({
   };
 
   const handleDelete = async (item: ExperienceItem) => {
-    if (!confirm(`Delete "${item.title}"?`)) return;
+    if (!confirm(`Delete "${item.organization} — ${item.title}"?`)) return;
     const prev = items;
     setItems((list) => list.filter((x) => x._id !== item._id));
     try {
@@ -172,43 +289,37 @@ export function ExperiencesCmsTab({
   };
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 24, alignItems: "start" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", gap: 24, alignItems: "start" }}>
       <div style={cardStyle}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#fff" }}>
-            {editingId ? "✏️ Edit Experience / Deployment" : "🛰️ Add Experience / Field Deployment"}
-          </h2>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, gap: 10 }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#fff" }}>
+              {editingId ? "✏️ Edit Company & Field Work" : "🏢 Add Company / Organization"}
+            </h2>
+            <p style={{ margin: "3px 0 0", fontSize: 12, color: "#94a3b8" }}>
+              One tab per company — add Field Deployment #1, #2, #3... inside it
+            </p>
+          </div>
           {editingId && (
             <button type="button" onClick={reset} style={editBtnStyle}>Cancel</button>
           )}
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 13 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-              <label style={labelStyle}>Type</label>
-              <select
-                value={form.type}
-                onChange={(e) => setForm((p) => ({ ...p, type: e.target.value as ExperienceType }))}
-                style={inputStyle}
-              >
-                <option value="Experience" style={{ background: "#111827" }}>Experience</option>
-                <option value="Field Deployment" style={{ background: "#111827" }}>Field Deployment</option>
-              </select>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-              <label style={labelStyle}>Period</label>
-              <input
-                value={form.period}
-                onChange={(e) => setForm((p) => ({ ...p, period: e.target.value }))}
-                placeholder="e.g. Feb 2026 – Mar 2026"
-                style={inputStyle}
-              />
-            </div>
+          {/* Company Name FIRST */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+            <label style={labelStyle}>Company / Organization Name *</label>
+            <input
+              required
+              value={form.organization}
+              onChange={(e) => setForm((p) => ({ ...p, organization: e.target.value }))}
+              placeholder="e.g. CodeView (Pvt) Ltd or Freelance & Field Automation"
+              style={inputStyle}
+            />
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-            <label style={labelStyle}>Role / Deployment Title *</label>
+            <label style={labelStyle}>Role / Position Title *</label>
             <input
               required
               value={form.title}
@@ -218,19 +329,20 @@ export function ExperiencesCmsTab({
             />
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-              <label style={labelStyle}>Organization *</label>
-              <input
-                required
-                value={form.organization}
-                onChange={(e) => setForm((p) => ({ ...p, organization: e.target.value }))}
-                placeholder="e.g. CodeView (Pvt) Ltd"
+              <label style={labelStyle}>Type</label>
+              <select
+                value={form.type}
+                onChange={(e) => setForm((p) => ({ ...p, type: e.target.value as ExperienceType }))}
                 style={inputStyle}
-              />
+              >
+                <option value="Experience" style={{ background: "#111827" }}>Company Experience</option>
+                <option value="Field Deployment" style={{ background: "#111827" }}>Field / Freelance</option>
+              </select>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-              <label style={labelStyle}>Location</label>
+              <label style={labelStyle}>Base Location</label>
               <input
                 value={form.location}
                 onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))}
@@ -238,21 +350,30 @@ export function ExperiencesCmsTab({
                 style={inputStyle}
               />
             </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+              <label style={labelStyle}>Period</label>
+              <input
+                value={form.period}
+                onChange={(e) => setForm((p) => ({ ...p, period: e.target.value }))}
+                placeholder="Feb 2026 – Mar 2026"
+                style={inputStyle}
+              />
+            </div>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-            <label style={labelStyle}>Highlights (One bullet per line)</label>
+            <label style={labelStyle}>General Role Highlights (One bullet per line)</label>
             <textarea
-              rows={4}
+              rows={3}
               value={form.highlights}
               onChange={(e) => setForm((p) => ({ ...p, highlights: e.target.value }))}
-              placeholder="Enter each bullet point on a new line..."
+              placeholder="Core responsibilities and hardware/software work done at this company..."
               style={{ ...inputStyle, resize: "vertical" }}
             />
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-            <label style={labelStyle}>Tech Stack (Comma separated)</label>
+            <label style={labelStyle}>Company Tech Stack (Comma separated)</label>
             <input
               value={form.techStack}
               onChange={(e) => setForm((p) => ({ ...p, techStack: e.target.value }))}
@@ -261,17 +382,222 @@ export function ExperiencesCmsTab({
             />
           </div>
 
-          {/* Optional Cloudinary Gallery */}
+          {/* ── Nested Field Deployments Builder (1, 2, 3...) ── */}
+          <div
+            style={{
+              background: "rgba(11, 17, 32, 0.72)",
+              border: "1px solid rgba(59, 130, 246, 0.35)",
+              borderRadius: 16,
+              padding: 14,
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
+                flexWrap: "wrap",
+              }}
+            >
+              <div>
+                <span style={{ fontSize: 12, fontWeight: 800, color: "#60a5fa", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                  🛰️ Field Deployments Under This Company ({form.fieldDeployments.length})
+                </span>
+                <p style={{ margin: "2px 0 0", fontSize: 11, color: "#64748b" }}>
+                  Add Site / Field Deployment #1, #2, #3... one by one
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={addFieldDeployment}
+                style={{
+                  background: "rgba(59, 130, 246, 0.18)",
+                  border: "1px solid rgba(59, 130, 246, 0.45)",
+                  color: "#93c5fd",
+                  borderRadius: 9,
+                  padding: "7px 12px",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                + Add Field Deployment
+              </button>
+            </div>
+
+            {form.fieldDeployments.length === 0 ? (
+              <p style={{ margin: 0, fontSize: 12.5, color: "#64748b", textAlign: "center", padding: "10px 6px" }}>
+                No field deployments added yet for this company. Click &ldquo;+ Add Field Deployment&rdquo; to add #1, #2, #3...
+              </p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {form.fieldDeployments.map((dep, depIdx) => (
+                  <div
+                    key={dep.id}
+                    style={{
+                      background: "rgba(17, 24, 39, 0.92)",
+                      border: "1px solid rgba(30, 58, 95, 0.85)",
+                      borderRadius: 13,
+                      padding: 12,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 9,
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <span
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: 800,
+                          color: "#67e8f9",
+                          background: "rgba(6, 182, 212, 0.15)",
+                          border: "1px solid rgba(6, 182, 212, 0.35)",
+                          padding: "2px 9px",
+                          borderRadius: 999,
+                        }}
+                      >
+                        Field Deployment #{depIdx + 1}
+                      </span>
+                      <div style={{ display: "flex", gap: 4 }}>
+                        <button
+                          type="button"
+                          disabled={depIdx === 0}
+                          onClick={() => moveDeployment(depIdx, -1)}
+                          style={smallIconBtn(depIdx === 0)}
+                        >
+                          ▲
+                        </button>
+                        <button
+                          type="button"
+                          disabled={depIdx === form.fieldDeployments.length - 1}
+                          onClick={() => moveDeployment(depIdx, 1)}
+                          style={smallIconBtn(depIdx === form.fieldDeployments.length - 1)}
+                        >
+                          ▼
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeDeployment(depIdx)}
+                          style={{
+                            ...smallIconBtn(false),
+                            background: "rgba(239, 68, 68, 0.16)",
+                            color: "#f87171",
+                          }}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+
+                    <input
+                      required
+                      value={dep.title}
+                      onChange={(e) => updateDeployment(depIdx, { title: e.target.value })}
+                      placeholder="Field Deployment Name (e.g. Badulugammana Water Supply Scheme) *"
+                      style={inputStyle}
+                    />
+
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                      <input
+                        value={dep.location}
+                        onChange={(e) => updateDeployment(depIdx, { location: e.target.value })}
+                        placeholder="Site Location (e.g. Bibila)"
+                        style={inputStyle}
+                      />
+                      <input
+                        value={dep.period}
+                        onChange={(e) => updateDeployment(depIdx, { period: e.target.value })}
+                        placeholder="Date / Status (optional)"
+                        style={inputStyle}
+                      />
+                    </div>
+
+                    <textarea
+                      rows={2}
+                      value={dep.description}
+                      onChange={(e) => updateDeployment(depIdx, { description: e.target.value })}
+                      placeholder="Work completed on-site (excavation, sensor wiring, lock automation, maintenance)..."
+                      style={{ ...inputStyle, resize: "vertical" }}
+                    />
+
+                    <input
+                      value={dep.techStack}
+                      onChange={(e) => updateDeployment(depIdx, { techStack: e.target.value })}
+                      placeholder="Deployment Tags (comma separated, e.g. ESP32, Water Level Sensor)"
+                      style={inputStyle}
+                    />
+
+                    {/* Per-deployment optional photos */}
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <label style={{ ...editBtnStyle, fontSize: 11.5, padding: "5px 10px" }}>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          style={{ display: "none" }}
+                          onChange={(e) => {
+                            handleUploadDeploymentPhotos(depIdx, e.target.files);
+                            e.target.value = "";
+                          }}
+                        />
+                        {uploadingDeploymentIdx === depIdx
+                          ? "Uploading..."
+                          : "+ Add Site Photos"}
+                      </label>
+                      {dep.images.map((url, imgIdx) => (
+                        <div key={url + imgIdx} style={{ position: "relative", width: 48, height: 36 }}>
+                          <img
+                            src={url}
+                            alt="Site"
+                            style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 6 }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateDeployment(depIdx, {
+                                images: dep.images.filter((_, i) => i !== imgIdx),
+                              })
+                            }
+                            style={{
+                              position: "absolute",
+                              top: -4,
+                              right: -4,
+                              width: 16,
+                              height: 16,
+                              borderRadius: "50%",
+                              background: "#ef4444",
+                              color: "#fff",
+                              border: "none",
+                              fontSize: 9,
+                              cursor: "pointer",
+                            }}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Optional General Company Photos */}
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <label style={labelStyle}>Optional Field Photos (Cloudinary)</label>
+            <label style={labelStyle}>Optional General Company Photos</label>
             <label
               style={{
-                padding: "10px 14px",
+                padding: "9px 12px",
                 borderRadius: 10,
-                border: "1px dashed rgba(59,130,246,0.45)",
-                background: "rgba(11,17,32,0.7)",
+                border: "1px dashed rgba(59,130,246,0.4)",
+                background: "rgba(11,17,32,0.65)",
                 color: "#60a5fa",
-                fontSize: 12.5,
+                fontSize: 12,
                 fontWeight: 600,
                 textAlign: "center",
                 cursor: "pointer",
@@ -283,19 +609,19 @@ export function ExperiencesCmsTab({
                 multiple
                 style={{ display: "none" }}
                 onChange={(e) => {
-                  handleUploadPhotos(e.target.files);
+                  handleUploadCompanyPhotos(e.target.files);
                   e.target.value = "";
                 }}
               />
-              {uploading ? "Uploading to Cloudinary..." : "+ Upload Optional Gallery Photos"}
+              {uploading ? "Uploading to Cloudinary..." : "+ Upload General Photos"}
             </label>
             {form.images.length > 0 && (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {form.images.map((imgUrl, idx) => (
-                  <div key={imgUrl + idx} style={{ position: "relative", width: 64, height: 48 }}>
+                  <div key={imgUrl + idx} style={{ position: "relative", width: 60, height: 44 }}>
                     <img
                       src={imgUrl}
-                      alt="Field"
+                      alt="Company"
                       style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 8 }}
                     />
                     <button
@@ -328,46 +654,83 @@ export function ExperiencesCmsTab({
             )}
           </div>
 
-          <button type="submit" disabled={saving || uploading} style={primaryBtnStyle}>
-            {saving ? "Saving..." : editingId ? "Save Changes" : "Add Entry"}
+          <button
+            type="submit"
+            disabled={saving || uploading || uploadingDeploymentIdx !== null}
+            style={primaryBtnStyle}
+          >
+            {saving
+              ? "Saving..."
+              : editingId
+              ? "Save Company & Deployments"
+              : "Add Company Entry"}
           </button>
         </form>
       </div>
 
-      {/* List */}
+      {/* Right List: 1 Card per Company */}
       <div style={{ background: CARD_BG, border: `1px solid ${BORDER_COLOR}`, borderRadius: 20, overflow: "hidden" }}>
         <div style={{ padding: "18px 20px", borderBottom: "1px solid rgba(30,58,95,0.6)" }}>
           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#fff" }}>
-            Experience &amp; Deployments ({items.length})
+            Companies &amp; Organizations ({items.length})
           </h3>
         </div>
-        {items.map((item, idx) => (
-          <div
-            key={item._id}
-            style={{
-              padding: "14px 16px",
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              borderBottom: "1px solid rgba(30,58,95,0.4)",
-            }}
-          >
-            <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-              <button type="button" disabled={idx === 0} onClick={() => persistOrder("/api/experiences", items, idx, -1, setItems, onMutated)} style={smallIconBtn(idx === 0)}>▲</button>
-              <button type="button" disabled={idx === items.length - 1} onClick={() => persistOrder("/api/experiences", items, idx, 1, setItems, onMutated)} style={smallIconBtn(idx === items.length - 1)}>▼</button>
+        {items.map((item, idx) => {
+          const deps = item.fieldDeployments || [];
+          return (
+            <div
+              key={item._id}
+              style={{
+                padding: "14px 16px",
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 12,
+                borderBottom: "1px solid rgba(30,58,95,0.4)",
+                background:
+                  editingId === item._id ? "rgba(59,130,246,0.08)" : "transparent",
+              }}
+            >
+              <div style={{ display: "flex", flexDirection: "column", gap: 3, marginTop: 2 }}>
+                <button type="button" disabled={idx === 0} onClick={() => persistOrder("/api/experiences", items, idx, -1, setItems, onMutated)} style={smallIconBtn(idx === 0)}>▲</button>
+                <button type="button" disabled={idx === items.length - 1} onClick={() => persistOrder("/api/experiences", items, idx, 1, setItems, onMutated)} style={smallIconBtn(idx === items.length - 1)}>▼</button>
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <p style={{ margin: "0 0 2px", fontSize: 14.5, fontWeight: 800, color: "#fff" }}>
+                  {item.organization}
+                </p>
+                <p style={{ margin: "0 0 6px", fontSize: 12.5, color: "#94a3b8" }}>
+                  <span style={{ color: "#60a5fa", fontWeight: 600 }}>{item.title}</span>
+                  {item.period ? ` · ${item.period}` : ""}
+                </p>
+
+                {deps.length > 0 && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                    {deps.map((d, dIdx) => (
+                      <span
+                        key={d.id || d.title + dIdx}
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 600,
+                          color: "#67e8f9",
+                          background: "rgba(6, 182, 212, 0.12)",
+                          border: "1px solid rgba(6, 182, 212, 0.3)",
+                          borderRadius: 6,
+                          padding: "2px 7px",
+                        }}
+                      >
+                        #{dIdx + 1} {d.location ? `${d.location}: ` : ""}{d.title}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                <button type="button" onClick={() => loadForEdit(item)} style={editBtnStyle}>Edit</button>
+                <button type="button" onClick={() => handleDelete(item)} style={deleteBtnStyle}>Delete</button>
+              </div>
             </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ margin: "0 0 3px", fontSize: 14, fontWeight: 700, color: "#fff" }}>{item.title}</p>
-              <p style={{ margin: 0, fontSize: 12, color: "#94a3b8" }}>
-                <span style={{ color: "#60a5fa", fontWeight: 600 }}>{item.type}</span> · {item.organization} ({item.period})
-              </p>
-            </div>
-            <div style={{ display: "flex", gap: 6 }}>
-              <button type="button" onClick={() => loadForEdit(item)} style={editBtnStyle}>Edit</button>
-              <button type="button" onClick={() => handleDelete(item)} style={deleteBtnStyle}>Delete</button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

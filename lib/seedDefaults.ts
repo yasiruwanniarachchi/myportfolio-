@@ -141,7 +141,7 @@ export const DEFAULT_EXPERIENCES: Array<Omit<ExperienceItem, "_id">> = [
     period: "Feb 2026 – Mar 2026",
     highlights: [
       "Developed an IoT-based water level monitoring system, a dual-LED PC817 optocoupler power availability checking module, and a React Native mobile application.",
-      "Conducted on-site excavation, hardware installation, and maintenance fieldwork at Badulugammana Water Supply Scheme (Bibila) and Mahagama Jeewana Community-Based Water Supply Scheme (Sewanagala).",
+      "Conducted on-site excavation, hardware installation, and maintenance fieldwork across regional community water supply schemes.",
     ],
     techStack: [
       "ESP32",
@@ -151,43 +151,70 @@ export const DEFAULT_EXPERIENCES: Array<Omit<ExperienceItem, "_id">> = [
       "Field Commissioning",
     ],
     images: [],
+    fieldDeployments: [
+      {
+        id: "fd-bibila",
+        title: "Badulugammana Water Supply Scheme",
+        location: "Bibila",
+        period: "Feb 2026 – Mar 2026",
+        description:
+          "On-site excavation, IoT water level monitoring hardware installation, sensor wiring, and field maintenance.",
+        techStack: ["ESP32", "Water Level Telemetry", "PC817 Module"],
+        images: [],
+      },
+      {
+        id: "fd-sewanagala",
+        title: "Mahagama Jeewana Community-Based Water Supply Scheme",
+        location: "Sewanagala",
+        period: "Feb 2026 – Mar 2026",
+        description:
+          "Field hardware deployment, power availability optocoupler module installation, testing, and on-site maintenance.",
+        techStack: ["IoT Monitoring", "Optocoupler Sensing", "Field Installation"],
+        images: [],
+      },
+    ],
     order: 0,
   },
   {
     type: "Field Deployment",
-    title: "Automated Gate Control System",
-    organization: "Lakdanavi",
+    title: "Freelance & Field Automation Projects",
+    organization: "Independent Engineering Deployments",
     location: "Sri Lanka",
-    period: "Field Deployment",
+    period: "Ongoing",
     highlights: [
-      "Designed, wired, and commissioned an industrial automated gate control system with reliable hardware switching, safety interlocks, and remote operation.",
+      "End-to-end embedded hardware design, sensor integration, relay/lock switching logic, and on-site commissioning for client automation projects.",
     ],
     techStack: [
-      "Industrial Control",
-      "Relay Logic",
-      "Embedded Hardware",
-      "On-Site Installation",
-    ],
-    images: [],
-    order: 1,
-  },
-  {
-    type: "Field Deployment",
-    title: "Multi-Room Interactive Escape Room Automation",
-    organization: "Nugegoda Interactive Venue",
-    location: "Nugegoda",
-    period: "Field Deployment",
-    highlights: [
-      "Engineered a 3-room horror/detective interactive game logic automation setup combining clue-triggered sensors, microcontroller state machines, and automated electromagnetic locks.",
-    ],
-    techStack: [
-      "ESP32 / Microcontrollers",
+      "Embedded Control",
       "Sensor Arrays",
+      "Relay Logic",
       "Electromagnetic Locks",
-      "Real-Time State Machine",
+      "On-Site Commissioning",
     ],
     images: [],
-    order: 2,
+    fieldDeployments: [
+      {
+        id: "fd-lakdanavi",
+        title: "Automated Gate Control System",
+        location: "Lakdanavi",
+        period: "Field Deployment",
+        description:
+          "Designed, wired, and commissioned an industrial automated gate control system with reliable hardware switching and safety interlocks.",
+        techStack: ["Industrial Control", "Relay Logic", "Embedded Hardware"],
+        images: [],
+      },
+      {
+        id: "fd-nugegoda",
+        title: "Multi-Room Interactive Escape Room Automation",
+        location: "Nugegoda",
+        period: "Field Deployment",
+        description:
+          "Engineered a 3-room horror/detective game logic automation setup integrating clue-triggered sensors, microcontroller state machines, and automated electromagnetic locks.",
+        techStack: ["ESP32", "Sensor Arrays", "Electromagnetic Locks"],
+        images: [],
+      },
+    ],
+    order: 1,
   },
 ];
 
