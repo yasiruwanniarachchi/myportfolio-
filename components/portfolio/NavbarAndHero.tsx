@@ -26,6 +26,20 @@ const NAV_LINKS = [
   { label: "Contact", href: "#contact" },
 ];
 
+function getCvLinkProps(cvUrl?: string) {
+  const raw = (cvUrl || "").trim();
+  if (raw.includes("res.cloudinary.com")) {
+    return {
+      href: "/api/cv",
+      isProxied: true,
+    };
+  }
+  return {
+    href: raw || "/Yasiru_Wanniarachchi_CV.pdf",
+    isProxied: false,
+  };
+}
+
 // ─── 1. Sticky Navbar ────────────────────────────────────────────────────────
 
 export function Navbar({ settings }: { settings: SiteSettingsItem }) {
@@ -38,7 +52,7 @@ export function Navbar({ settings }: { settings: SiteSettingsItem }) {
     return () => window.removeEventListener("scroll", fn);
   }, []);
 
-  const cvHref = settings.cvUrl || "/Yasiru_Wanniarachchi_CV.pdf";
+  const { href: cvHref, isProxied: cvIsProxied } = getCvLinkProps(settings.cvUrl);
 
   return (
     <motion.nav
@@ -102,8 +116,8 @@ export function Navbar({ settings }: { settings: SiteSettingsItem }) {
         <div className="hidden md:flex items-center gap-3">
           <a
             href={cvHref}
-            target="_blank"
-            rel="noopener noreferrer"
+            target={cvIsProxied ? undefined : "_blank"}
+            rel={cvIsProxied ? undefined : "noopener noreferrer"}
             download="Yasiru_Wanniarachchi_CV.pdf"
             onClick={() => trackEvent("cv_download", "Navbar Download CV")}
             style={{
@@ -193,8 +207,8 @@ export function Navbar({ settings }: { settings: SiteSettingsItem }) {
               <div className="mt-2 flex flex-wrap gap-3 pt-3 border-t border-slate-800">
                 <a
                   href={cvHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  target={cvIsProxied ? undefined : "_blank"}
+                  rel={cvIsProxied ? undefined : "noopener noreferrer"}
                   download="Yasiru_Wanniarachchi_CV.pdf"
                   onClick={() => {
                     trackEvent("cv_download", "Mobile Navbar Download CV");
@@ -284,7 +298,7 @@ export function HeroSection({ settings }: { settings: SiteSettingsItem }) {
     return seq;
   }, [roles]);
 
-  const cvHref = settings.cvUrl || "/Yasiru_Wanniarachchi_CV.pdf";
+  const { href: cvHref, isProxied: cvIsProxied } = getCvLinkProps(settings.cvUrl);
 
   return (
     <section
@@ -530,8 +544,8 @@ export function HeroSection({ settings }: { settings: SiteSettingsItem }) {
 
             <motion.a
               href={cvHref}
-              target="_blank"
-              rel="noopener noreferrer"
+              target={cvIsProxied ? undefined : "_blank"}
+              rel={cvIsProxied ? undefined : "noopener noreferrer"}
               download="Yasiru_Wanniarachchi_CV.pdf"
               onClick={() => trackEvent("cv_download", "Hero Download CV")}
               whileHover={{ scale: 1.04, y: -2 }}

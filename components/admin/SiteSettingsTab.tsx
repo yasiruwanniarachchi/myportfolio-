@@ -219,7 +219,25 @@ export default function SiteSettingsTab({
                 />
                 {uploadingCv ? "Uploading PDF..." : "📄 Upload CV PDF"}
               </label>
+              {settings.cvUrl && (
+                <a
+                  href="/api/cv"
+                  download="Yasiru_Wanniarachchi_CV.pdf"
+                  style={{
+                    ...editBtnStyle,
+                    padding: "11px 14px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    textDecoration: "none",
+                  }}
+                >
+                  ⬇ Test Saved CV
+                </a>
+              )}
             </div>
+            <span style={{ fontSize: 11.5, color: "#64748b" }}>
+              Cloudinary PDFs are securely downloaded via <code>/api/cv</code> so visitors never hit Cloudinary PDF ACL restrictions.
+            </span>
           </div>
         </div>
       </div>
