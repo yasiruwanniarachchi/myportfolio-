@@ -136,7 +136,7 @@ export default function ChatWidget({
     <div
       style={{
         position: "fixed",
-        bottom: 24,
+        bottom: 84,
         right: 24,
         zIndex: 9000,
         fontFamily: "inherit",
@@ -154,6 +154,7 @@ export default function ChatWidget({
               width: 360,
               maxWidth: "calc(100vw - 32px)",
               height: 480,
+              maxHeight: "calc(100vh - 180px)",
               background: "rgba(17, 24, 39, 0.96)",
               backdropFilter: "blur(20px)",
               border: "1px solid rgba(59, 130, 246, 0.35)",
