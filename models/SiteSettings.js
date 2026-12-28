@@ -99,6 +99,45 @@ const SiteSettingsSchema = new mongoose.Schema(
       type: [SocialLinkSchema],
       default: [],
     },
+    // ── Seasonal Animation Engine Settings ──
+    animationMode: {
+      type: String,
+      enum: ["auto", "manual", "off"],
+      default: "auto",
+    },
+    manualEventId: {
+      type: String,
+      default: null,
+    },
+    allowVisitorToggle: {
+      type: Boolean,
+      default: true,
+    },
+    globalGreetingEnabled: {
+      type: Boolean,
+      default: true,
+    },
+    // ── Privacy-Friendly Analytics & Third-Party Integrations ──
+    trackingEnabled: {
+      type: Boolean,
+      default: true,
+    },
+    dataRetentionDays: {
+      type: Number,
+      default: 180,
+      min: 7,
+      max: 1825,
+    },
+    gaMeasurementId: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    clarityProjectId: {
+      type: String,
+      default: "",
+      trim: true,
+    },
   },
   {
     timestamps: true,
@@ -106,8 +145,10 @@ const SiteSettingsSchema = new mongoose.Schema(
   }
 );
 
-const SiteSettings =
-  mongoose.models.SiteSettings ||
-  mongoose.model("SiteSettings", SiteSettingsSchema);
+if (mongoose.models.SiteSettings) {
+  delete mongoose.models.SiteSettings;
+}
+
+const SiteSettings = mongoose.model("SiteSettings", SiteSettingsSchema);
 
 export default SiteSettings;

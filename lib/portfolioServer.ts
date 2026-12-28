@@ -7,7 +7,18 @@ import Award from "@/models/Award";
 import Certification from "@/models/Certification";
 import Leadership from "@/models/Leadership";
 import SiteSettings from "@/models/SiteSettings";
+import SeasonalEvent from "@/models/SeasonalEvent";
 import { normalizeProject } from "@/lib/normalizeProject";
+import {
+  DEFAULT_SEASONAL_ANALYTICS_SETTINGS,
+  getColomboDateString,
+  resolveActiveSeasonalEvent,
+} from "@/lib/seasonalEngine";
+import type {
+  ActiveSeasonalPayload,
+  SeasonalAndAnalyticsSettings,
+  SeasonalEventItem,
+} from "@/src/types/seasonalAnalytics";
 import {
   DEFAULT_AWARDS,
   DEFAULT_CERTIFICATIONS,
@@ -167,5 +178,108 @@ export async function getPortfolioData(): Promise<PortfolioData> {
   } catch (error) {
     console.warn("getPortfolioData fallback due to DB error:", error);
     return buildFallbackPortfolio();
+  }
+}
+
+export async function getPublicSeasonalAndAnalyticsConfig(): Promise<{
+  activeSeasonal: ActiveSeasonalPayload;
+  analyticsConfig: {
+    trackingEnabled: boolean;
+    gaMeasurementId: string;
+    clarityProjectId: string;
+  };
+}> {
+  const colomboDate = getColomboDateString();
+  const fallback = {
+    activeSeasonal: {
+      active: false,
+      mode: "auto" as const,
+      colomboDate,
+      allowVisitorToggle: true,
+      event: null,
+    },
+    analyticsConfig: {
+      trackingEnabled: true,
+      gaMeasurementId: "",
+      clarityProjectId: "",
+    },
+  };
+
+  try {
+    const conn = await connectDB();
+    if (!conn) return fallback;
+
+    const [settingsDoc, eventDocs] = await Promise.all([
+      SiteSettings.findOne({ key: "main" })
+        .select(
+          "animationMode manualEventId allowVisitorToggle globalGreetingEnabled trackingEnabled dataRetentionDays gaMeasurementId clarityProjectId"
+        )
+        .lean(),
+      SeasonalEvent.find({}).lean(),
+    ]);
+
+    const settings = {
+      ...DEFAULT_SEASONAL_ANALYTICS_SETTINGS,
+      ...((settingsDoc || {}) as Partial<SeasonalAndAnalyticsSettings>),
+    };
+
+    const events = JSON.parse(JSON.stringify(eventDocs)) as SeasonalEventItem[];
+
+    const activeSeasonal = resolveActiveSeasonalEvent({
+      events,
+      animationMode: settings.animationMode,
+      manualEventId: settings.manualEventId,
+      allowVisitorToggle: settings.allowVisitorToggle,
+      globalGreetingEnabled: settings.globalGreetingEnabled,
+      colomboDate,
+    });
+
+    return {
+      activeSeasonal,
+      analyticsConfig: {
+        trackingEnabled: settings.trackingEnabled,
+        gaMeasurementId: settings.gaMeasurementId || "",
+        clarityProjectId: settings.clarityProjectId || "",
+      },
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export async function getAdminSeasonalAndAnalyticsInitial(): Promise<{
+  seasonalEvents: SeasonalEventItem[];
+  seasonalSettings: SeasonalAndAnalyticsSettings;
+}> {
+  try {
+    const conn = await connectDB();
+    if (!conn) {
+      return {
+        seasonalEvents: [],
+        seasonalSettings: { ...DEFAULT_SEASONAL_ANALYTICS_SETTINGS },
+      };
+    }
+
+    const [eventsRaw, settingsDoc] = await Promise.all([
+      SeasonalEvent.find({}).sort({ startDate: 1, priority: -1 }).lean(),
+      SiteSettings.findOne({ key: "main" })
+        .select(
+          "animationMode manualEventId allowVisitorToggle globalGreetingEnabled trackingEnabled dataRetentionDays gaMeasurementId clarityProjectId"
+        )
+        .lean(),
+    ]);
+
+    return {
+      seasonalEvents: JSON.parse(JSON.stringify(eventsRaw)) as SeasonalEventItem[],
+      seasonalSettings: {
+        ...DEFAULT_SEASONAL_ANALYTICS_SETTINGS,
+        ...((settingsDoc || {}) as Partial<SeasonalAndAnalyticsSettings>),
+      },
+    };
+  } catch {
+    return {
+      seasonalEvents: [],
+      seasonalSettings: { ...DEFAULT_SEASONAL_ANALYTICS_SETTINGS },
+    };
   }
 }

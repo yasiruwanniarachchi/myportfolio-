@@ -6,6 +6,11 @@ import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import toast from "react-hot-toast";
 import type { PortfolioData } from "@/src/types/cms";
+import type {
+  SeasonalAndAnalyticsSettings,
+  SeasonalEventItem,
+} from "@/src/types/seasonalAnalytics";
+import { DEFAULT_SEASONAL_ANALYTICS_SETTINGS } from "@/lib/seasonalEngine";
 import { GRAD, GRAD_TEXT } from "./adminStyles";
 import ProjectsCmsTab from "./ProjectsCmsTab";
 import {
@@ -17,6 +22,8 @@ import {
   SkillCategoriesCmsTab,
 } from "./ContentCmsTabs";
 import SiteSettingsTab from "./SiteSettingsTab";
+import SeasonalAnimationsTab from "./SeasonalAnimationsTab";
+import VisitorAnalyticsTab from "./VisitorAnalyticsTab";
 
 type TabKey =
   | "projects"
@@ -26,14 +33,20 @@ type TabKey =
   | "awards"
   | "certifications"
   | "leadership"
+  | "seasonal"
+  | "analytics"
   | "settings";
 
 export default function AdminDashboard({
   adminName,
   initialData,
+  initialSeasonalEvents = [],
+  initialSeasonalSettings = DEFAULT_SEASONAL_ANALYTICS_SETTINGS,
 }: {
   adminName: string;
   initialData: PortfolioData;
+  initialSeasonalEvents?: SeasonalEventItem[];
+  initialSeasonalSettings?: SeasonalAndAnalyticsSettings;
 }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabKey>("projects");
@@ -51,6 +64,11 @@ export default function AdminDashboard({
   );
   const [leadership, setLeadership] = useState(initialData.leadership);
   const [siteSettings, setSiteSettings] = useState(initialData.siteSettings);
+  const [seasonalEvents, setSeasonalEvents] = useState<SeasonalEventItem[]>(
+    initialSeasonalEvents
+  );
+  const [seasonalSettings, setSeasonalSettings] =
+    useState<SeasonalAndAnalyticsSettings>(initialSeasonalSettings);
   const [isSeeded, setIsSeeded] = useState(initialData.isSeeded);
 
   const refreshServer = () => {
@@ -128,6 +146,13 @@ export default function AdminDashboard({
       icon: "🧩",
       count: leadership.length,
     },
+    {
+      key: "seasonal",
+      label: "Seasonal Animations",
+      icon: "✨",
+      count: seasonalEvents.filter((e) => e.isEnabled).length,
+    },
+    { key: "analytics", label: "Visitor Analytics", icon: "📊" },
     { key: "settings", label: "Site Profile & Settings", icon: "⚙️" },
   ];
 
@@ -397,6 +422,22 @@ export default function AdminDashboard({
             <LeadershipCmsTab
               items={leadership}
               setItems={setLeadership}
+              onMutated={refreshServer}
+            />
+          )}
+          {activeTab === "seasonal" && (
+            <SeasonalAnimationsTab
+              events={seasonalEvents}
+              setEvents={setSeasonalEvents}
+              settings={seasonalSettings}
+              setSettings={setSeasonalSettings}
+              onMutated={refreshServer}
+            />
+          )}
+          {activeTab === "analytics" && (
+            <VisitorAnalyticsTab
+              settings={seasonalSettings}
+              setSettings={setSeasonalSettings}
               onMutated={refreshServer}
             />
           )}

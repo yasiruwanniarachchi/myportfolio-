@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 import type { SiteSettingsItem, SocialLinkItem } from "@/src/types/cms";
+import { trackEvent } from "@/lib/trackClient";
 
 const GRAD = "linear-gradient(135deg, #3b82f6, #6366f1)";
 const GRAD_TEXT: React.CSSProperties = {
@@ -82,6 +83,7 @@ export function ContactSection({ settings }: { settings: SiteSettingsItem }) {
     if (!email) return;
     navigator.clipboard.writeText(email);
     setCopied(true);
+    trackEvent("contact_submit", "Copy Email");
     toast.success("Email copied to clipboard! 📋");
     setTimeout(() => setCopied(false), 3000);
   };
@@ -230,6 +232,7 @@ export function ContactSection({ settings }: { settings: SiteSettingsItem }) {
             {primaryEmail && (
               <motion.a
                 href={`mailto:${primaryEmail}?subject=Engineering%20Inquiry%20-%20${encodeURIComponent(settings.fullName || "Yasiru Wanniarachchi")}`}
+                onClick={() => trackEvent("contact_submit", "Open Mail Client")}
                 whileHover={{ scale: 1.04, y: -2 }}
                 whileTap={{ scale: 0.98 }}
                 style={{
@@ -304,6 +307,7 @@ export function ContactSection({ settings }: { settings: SiteSettingsItem }) {
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackEvent("social_click", item.name)}
                   initial={{ opacity: 0, y: 18 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
@@ -410,6 +414,7 @@ export function Footer({ settings }: { settings: SiteSettingsItem }) {
               href={item.url}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackEvent("social_click", `Footer ${item.name}`)}
               title={item.name}
               aria-label={item.name}
               style={{

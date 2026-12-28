@@ -1,6 +1,11 @@
-import { getPortfolioData } from "@/lib/portfolioServer";
+import {
+  getPortfolioData,
+  getPublicSeasonalAndAnalyticsConfig,
+} from "@/lib/portfolioServer";
 import CustomCursor from "@/components/CustomCursor";
 import ChatWidget from "@/components/ChatWidget";
+import SeasonalOverlay from "@/components/portfolio/SeasonalOverlay";
+import AnalyticsTracker from "@/components/portfolio/AnalyticsTracker";
 import {
   Navbar,
   HeroSection,
@@ -23,7 +28,11 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const data = await getPortfolioData();
+  const [data, { activeSeasonal, analyticsConfig }] = await Promise.all([
+    getPortfolioData(),
+    getPublicSeasonalAndAnalyticsConfig(),
+  ]);
+
   const whatsappLink =
     data.siteSettings.socialLinks?.find((s) => s.platform === "whatsapp")?.url ||
     "https://wa.me/94770181369";
@@ -31,6 +40,12 @@ export default async function HomePage() {
   return (
     <main style={{ background: "#0b1120", minHeight: "100vh", color: "#f1f5f9" }}>
       <CustomCursor />
+      <SeasonalOverlay initialData={activeSeasonal} />
+      <AnalyticsTracker
+        trackingEnabled={analyticsConfig.trackingEnabled}
+        gaMeasurementId={analyticsConfig.gaMeasurementId}
+        clarityProjectId={analyticsConfig.clarityProjectId}
+      />
       {/* 1. Sticky Navbar */}
       <Navbar settings={data.siteSettings} />
       {/* 2. Hero Section */}

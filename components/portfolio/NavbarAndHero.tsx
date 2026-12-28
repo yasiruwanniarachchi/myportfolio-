@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TypeAnimation } from "react-type-animation";
 import type { SiteSettingsItem } from "@/src/types/cms";
+import { trackEvent } from "@/lib/trackClient";
 
 const GRAD = "linear-gradient(135deg, #3b82f6, #6366f1)";
 const GRAD_TEXT: React.CSSProperties = {
@@ -104,6 +105,7 @@ export function Navbar({ settings }: { settings: SiteSettingsItem }) {
             target="_blank"
             rel="noopener noreferrer"
             download="Yasiru_Wanniarachchi_CV.pdf"
+            onClick={() => trackEvent("cv_download", "Navbar Download CV")}
             style={{
               border: "1px solid rgba(59, 130, 246, 0.45)",
               background: "rgba(59, 130, 246, 0.1)",
@@ -194,7 +196,10 @@ export function Navbar({ settings }: { settings: SiteSettingsItem }) {
                   target="_blank"
                   rel="noopener noreferrer"
                   download="Yasiru_Wanniarachchi_CV.pdf"
-                  onClick={() => setMobileOpen(false)}
+                  onClick={() => {
+                    trackEvent("cv_download", "Mobile Navbar Download CV");
+                    setMobileOpen(false);
+                  }}
                   style={{
                     border: "1px solid rgba(59, 130, 246, 0.45)",
                     background: "rgba(59, 130, 246, 0.12)",
@@ -528,6 +533,7 @@ export function HeroSection({ settings }: { settings: SiteSettingsItem }) {
               target="_blank"
               rel="noopener noreferrer"
               download="Yasiru_Wanniarachchi_CV.pdf"
+              onClick={() => trackEvent("cv_download", "Hero Download CV")}
               whileHover={{ scale: 1.04, y: -2 }}
               whileTap={{ scale: 0.97 }}
               style={{

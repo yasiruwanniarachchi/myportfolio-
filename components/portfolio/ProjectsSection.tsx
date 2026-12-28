@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { PROJECT_CATEGORIES, type ProjectItem } from "@/src/types/cms";
+import { trackEvent } from "@/lib/trackClient";
 
 const GRAD = "linear-gradient(135deg, #3b82f6, #6366f1)";
 const GRAD_TEXT: React.CSSProperties = {
@@ -678,6 +679,9 @@ function ProjectDetailModal({
                     href={githubHref}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() =>
+                      trackEvent("project_click", `${project.title} · GitHub`)
+                    }
                     style={{
                       background: "rgba(11, 17, 32, 0.9)",
                       border: "1px solid rgba(255, 255, 255, 0.24)",
@@ -702,6 +706,9 @@ function ProjectDetailModal({
                     href={liveDemoHref}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() =>
+                      trackEvent("project_click", `${project.title} · Live Demo`)
+                    }
                     style={{
                       background: GRAD,
                       color: "#ffffff",
@@ -726,6 +733,9 @@ function ProjectDetailModal({
                     href={videoHref}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() =>
+                      trackEvent("project_click", `${project.title} · Video`)
+                    }
                     style={{
                       background: "rgba(239, 68, 68, 0.14)",
                       border: "1px solid rgba(239, 68, 68, 0.42)",
@@ -1183,7 +1193,10 @@ export function ProjectsSection({
                 <ProjectCard
                   key={project._id}
                   project={project}
-                  onSelect={(p) => setSelectedProject(p)}
+                  onSelect={(p) => {
+                    trackEvent("project_view", p.title);
+                    setSelectedProject(p);
+                  }}
                 />
               ))}
             </AnimatePresence>
